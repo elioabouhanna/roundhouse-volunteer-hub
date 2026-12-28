@@ -119,7 +119,8 @@ exports.login = async (req, res) => {
 
                 role: "staff",
 
-                name: staff.name
+                name: staff.name,
+                passwordFingerprint: createPasswordFingerprint(staff.password_hash)
 
             });
 

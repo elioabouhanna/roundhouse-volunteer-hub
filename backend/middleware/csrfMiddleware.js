@@ -40,6 +40,7 @@ function requireCsrf(req, res, next) {
         !/^[a-f0-9]{64}$/.test(submittedToken)
     ) {
 
+        if (req.method === "POST" && req.path === "/auth/login") return res.redirect(303, "/login?error=expired");
         return res.status(403).send("Invalid CSRF token");
 
     }
@@ -57,6 +58,7 @@ function requireCsrf(req, res, next) {
 
     if (!isValid) {
 
+        if (req.method === "POST" && req.path === "/auth/login") return res.redirect(303, "/login?error=expired");
         return res.status(403).send("Invalid CSRF token");
 
     }

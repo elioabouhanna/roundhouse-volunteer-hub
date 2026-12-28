@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf-token" content="__CSRF_TOKEN__">
+<title>Volunteer Hours | Roundhouse Volunteer Hub</title>
+<link rel="stylesheet" href="/assets/css/app.css">
+<link rel="stylesheet" href="/assets/css/navigation.css">
+<link rel="stylesheet" href="/assets/css/notifications.css">
+<link rel="stylesheet" href="/assets/css/hours.css">
+<script defer src="/assets/js/api.js"></script>
+<script defer src="/assets/js/notifications.js"></script>
+<script defer src="/assets/js/navigation.js"></script>
+<script defer src="/assets/js/staffAccount.js"></script>
+<script defer src="/assets/js/workspace.js"></script>
+<script defer src="/assets/js/pages/hours.js"></script>
+<link rel="stylesheet" href="/assets/css/workspace.css">
+</head>
+<body >
+<div class="rh-layout">
+<aside id="rh-sidebar" class="rh-sidebar"></aside>
+<div class="rh-main">
+<header id="rh-topbar" class="rh-topbar"></header>
+<main class="rh-content">
+<div class="rh-page-header">
+<div><h1 class="rh-page-title">Volunteer Hours</h1>
+<p class="rh-page-description">Record time worked and review participation history.</p></div>
+<button id="add" class="rh-btn rh-btn-primary" disabled>＋ Record hours</button>
+</div>
+<p role="alert" id="error" hidden class="rh-alert rh-alert-danger"></p>
+<div class="metrics" aria-live="polite">
+<section class="rh-card" data-symbol="clock">Hours worked<strong id="total">—</strong></section>
+<section class="rh-card" data-symbol="volunteers">Volunteers<strong id="count">—</strong></section>
+<section class="rh-card" data-symbol="calendar">Time entries<strong id="entries">—</strong></section>
+</div>
+<section class="rh-card">
+<header class="rh-card-header"><h2 class="rh-card-title">Participation history</h2><div class="ranges">
+<button data-period="today">Today</button><button data-period="week">This week</button><button data-period="month">This month</button></div></header>
+<div class="bar">
+<label>Volunteer<input type="search" class="rh-input" id="find" placeholder="Name or email"></label><label hidden>Volunteer<select class="rh-select" id="person"><option value="">All volunteers</option></select></label>
+<label>From<input class="rh-input" id="from" type="date"></label>
+<label>To<input class="rh-input" id="to" type="date"></label>
+<button class="rh-btn rh-btn-secondary" id="clear">Clear</button>
+</div>
+<div id="summary" role="status">Loading history…</div>
+<div class="columns" id="labels"><span>Volunteer</span><span>Work date</span><span>Activity</span><span>Hours</span><span>Actions</span></div><div id="rows"></div>
+<div class="bar pager"><button class="rh-btn rh-btn-secondary" id="prev" disabled>Previous</button>
+<span id="page"></span><button class="rh-btn rh-btn-secondary" id="next" disabled>Next</button></div>
+</section>
+<dialog id="modal" aria-labelledby="heading">
+<header class="rh-card-header"><h2 id="heading">Record hours</h2><button type="button" id="close" class="rh-btn-icon" aria-label="Close">×</button></header>
+<form id="entry">
+<div><strong>Volunteer</strong><div id="picker"></div></div>
+<label hidden>Volunteer<select id="who"><option value="">Select volunteer</option></select></label>
+<label>Work date<input class="rh-input" id="day" type="date" required></label>
+<label>Assigned shift<select class="rh-select" id="shift"></select></label>
+<label>Hours worked<input class="rh-input" id="amount" type="number" step=".01" min=".01" max="24" required placeholder="1.5 for 1 hour 30 minutes"></label>
+<small>Use one manual total per day for work outside assigned shifts.</small>
+<p role="alert" id="warning" hidden class="rh-alert rh-alert-danger"></p>
+<div class="pager"><button type="button" class="rh-btn rh-btn-secondary" id="cancel">Cancel</button>
+<button id="save" class="rh-btn rh-btn-primary">Save hours</button></div>
+</form></dialog>
+<dialog id="options" aria-labelledby="owner"><form method="dialog"><h2 id="owner"></h2><button type="button" class="rh-btn rh-btn-primary" id="edit">Edit hours</button><a id="history" class="rh-btn rh-btn-secondary">View participation history</a><button class="rh-btn rh-btn-ghost">Close</button></form></dialog></main></div></div></body></html>

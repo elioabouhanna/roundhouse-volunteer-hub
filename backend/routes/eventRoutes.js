@@ -1,0 +1,13 @@
+"use strict";
+const router=require("express").Router();
+const {requireStaff}=require("../middleware/authMiddleware");
+const events=require("../controllers/eventController");
+router.use(requireStaff);
+router.get("/",events.list);
+router.post("/",events.create);
+router.put("/:eventId",events.edit);
+router.post("/:eventId/shifts",events.addShift);
+router.put("/:eventId/shifts/:shiftId",events.editShift);
+router.post("/:eventId/shifts/:shiftId/assignments",events.assign);
+router.delete("/:eventId/shifts/:shiftId/assignments/:volunteerId",events.remove);
+module.exports=router;

@@ -1,0 +1,246 @@
+/* ======================================================
+   ROUNDHOUSE VOLUNTEER HUB
+   Toast Notification System
+   ====================================================== */
+
+
+/* NOTIFICATION CONTAINER */
+
+.rh-toast-container {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    z-index: 11000;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(390px, calc(100vw - 48px));
+    pointer-events: none;
+}
+
+
+/* NOTIFICATION CARD */
+
+.rh-toast {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    width: 100%;
+    padding: 17px 16px 19px;
+    background: #ffffff;
+    border: 1px solid var(--rh-border);
+    border-radius: 13px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.10), 0 2px 6px rgba(15, 23, 42, 0.05);
+    overflow: hidden;
+    pointer-events: auto;
+    animation: rh-toast-enter 250ms ease-out;
+}
+
+
+/* NOTIFICATION TYPES */
+
+.rh-toast-success {
+    --toast-color: #15803d;
+    --toast-background: #dcfce7;
+}
+
+.rh-toast-error {
+    --toast-color: #dc2626;
+    --toast-background: #fee2e2;
+}
+
+.rh-toast-warning {
+    --toast-color: #b45309;
+    --toast-background: #fef3c7;
+}
+
+.rh-toast-info {
+    --toast-color: #2563eb;
+    --toast-background: #dbeafe;
+}
+
+
+/* NOTIFICATION ICON */
+
+.rh-toast-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    background: var(--toast-background);
+    color: var(--toast-color);
+    border-radius: 10px;
+}
+
+    .rh-toast-icon svg {
+        width: 21px;
+        height: 21px;
+    }
+
+
+/* NOTIFICATION CONTENT */
+
+.rh-toast-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.rh-toast-title {
+    margin: 0 0 4px;
+    color: var(--rh-text);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.rh-toast-message {
+    margin: 0;
+    color: var(--rh-text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+
+/* CLOSE BUTTON */
+
+.rh-toast-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--rh-text-secondary);
+    transition: background-color 180ms ease, color 180ms ease;
+}
+
+    .rh-toast-close:hover {
+        background: var(--rh-background);
+        color: var(--rh-text);
+    }
+
+    .rh-toast-close svg {
+        width: 17px;
+        height: 17px;
+    }
+
+
+/* PROGRESS BAR */
+
+.rh-toast-progress {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    background: var(--toast-color);
+    transform-origin: left;
+    animation-name: rh-toast-progress;
+    animation-duration: var(--toast-duration);
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+}
+
+.rh-toast-paused .rh-toast-progress {
+    animation-play-state: paused;
+}
+
+
+/* ANIMATIONS */
+
+@keyframes rh-toast-enter {
+
+    from {
+        opacity: 0;
+        transform: translateX(25px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes rh-toast-exit {
+
+    from {
+        opacity: 1;
+        transform: translateX(0);
+    }
+
+    to {
+        opacity: 0;
+        transform: translateX(25px);
+    }
+}
+
+@keyframes rh-toast-progress {
+
+    from {
+        transform: scaleX(1);
+    }
+
+    to {
+        transform: scaleX(0);
+    }
+}
+
+.rh-toast-removing {
+    animation: rh-toast-exit 200ms ease-in forwards;
+    pointer-events: none;
+}
+
+
+/* MOBILE RESPONSIVENESS */
+
+@media (max-width: 600px) {
+
+    .rh-toast-container {
+        top: 12px;
+        right: 12px;
+        left: 12px;
+        width: auto;
+        gap: 10px;
+    }
+
+    .rh-toast {
+        padding: 14px 12px 16px;
+        gap: 11px;
+    }
+
+    .rh-toast-icon {
+        width: 32px;
+        height: 32px;
+    }
+
+    .rh-toast-title {
+        font-size: 13px;
+    }
+
+    .rh-toast-message {
+        font-size: 13px;
+    }
+}
+
+
+/* ACCESSIBILITY */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .rh-toast,
+    .rh-toast-removing {
+        animation: none;
+    }
+
+    .rh-toast-progress {
+        display: none;
+    }
+}

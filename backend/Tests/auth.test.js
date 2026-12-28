@@ -205,7 +205,7 @@ test("Staff can log in with valid credentials", async (t) => {
     assert.equal(req.session.role, "staff");
     assert.equal(req.session.userId, 1);
     assert.equal(req.session.name, "Test Staff");
-    assert.equal(req.session.passwordFingerprint, undefined);
+    assert.equal(req.session.passwordFingerprint, passwordFingerprint);
     assert.equal(res.redirectUrl, "/");
 
 });
@@ -443,7 +443,7 @@ test("Logout destroys the session and clears the cookie", () => {
 
     const req = createRequest({}, {
         userId: 1,
-        role: "staff"
+        passwordFingerprint, role: "staff"
     });
 
     const res = createResponse();
@@ -521,7 +521,7 @@ test("Staff cannot access volunteer pages", async (t) => {
 
     const req = createRequest({}, {
         userId: 1,
-        role: "staff"
+        passwordFingerprint, role: "staff"
     });
 
     const res = createResponse();
@@ -608,7 +608,7 @@ test("Deleted staff account loses access", async () => {
 
     const req = createRequest({}, {
         userId: 999,
-        role: "staff"
+        passwordFingerprint, role: "staff"
     });
 
     const res = createResponse();
@@ -862,7 +862,7 @@ test("Volunteer password reset does not invalidate staff sessions", async (t) =>
 
     const req = createRequest({}, {
         userId: 1,
-        role: "staff",
+        passwordFingerprint, role: "staff",
         name: "Test Staff"
     });
 

@@ -20,6 +20,9 @@ const router = express.Router();
 // Protect all volunteer management routes
 router.use(requireStaff);
 
+const directory = require("../controllers/volunteerDirectoryController");
+router.get("/directory", directory.getVolunteerDirectory);
+
 
 // GET all volunteers
 router.get(

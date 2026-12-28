@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf-token" content="__CSRF_TOKEN__">
+<title>Announcements | Roundhouse Volunteer Hub</title>
+<link rel="stylesheet" href="/assets/css/app.css">
+<link rel="stylesheet" href="/assets/css/navigation.css">
+<link rel="stylesheet" href="/assets/css/notifications.css">
+<link rel="stylesheet" href="/assets/css/staff.css">
+<script defer src="/assets/js/api.js"></script>
+<script defer src="/assets/js/notifications.js"></script>
+<script defer src="/assets/js/navigation.js"></script>
+<script defer src="/assets/js/staffAccount.js"></script>
+<script defer src="/assets/js/workspace.js"></script>
+<script defer src="/assets/js/pages/news.js"></script>
+<link rel="stylesheet" href="/assets/css/workspace.css">
+</head>
+<body >
+<div class="rh-layout">
+<aside id="rh-sidebar" class="rh-sidebar"></aside>
+<div class="rh-main">
+<header id="rh-topbar" class="rh-topbar"></header>
+<main class="rh-content"><div class="rh-page-header"><div><h1 class="rh-page-title">Announcements</h1>
+<p class="rh-page-description">Share updates with staff and volunteers.</p></div>
+<button class="rh-btn rh-btn-primary" id="compose">＋ New announcement</button></div>
+<section class="rh-card">
+<header class="rh-card-header"><input id="find" class="rh-input" type="search" aria-label="Search announcements" placeholder="Search updates or authors"></header>
+<div id="feed" aria-live="polite">Loading updates…</div></section>
+<dialog id="panel" aria-labelledby="heading">
+<header class="rh-card-header"><h2 id="heading"></h2><button type="button" class="rh-btn-icon" id="close" aria-label="Close">×</button></header>
+<form id="form">
+<div id="fields">
+<label>Title<input id="subject" class="rh-input" required maxlength="150"></label>
+<label>Message<textarea class="rh-input" id="message" rows="6" required maxlength="5000"></textarea></label>
+</div>
+<p id="note"></p><p id="issue" class="rh-alert rh-alert-danger" role="alert" hidden></p>
+<div class="buttons"><button type="button" id="cancel" class="rh-btn rh-btn-secondary">Cancel</button>
+<button id="save" class="rh-btn rh-btn-primary">Publish</button></div></form>
+</dialog></main></div></div></body></html>

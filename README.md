@@ -64,7 +64,7 @@ authentication.
 - Remove skills from volunteers
 - Prevent duplicate skill assignments
 
-### Upcoming Features
+### Application modules
 
 | Module | Functionality |
 |---|---|
@@ -77,7 +77,7 @@ authentication.
 | Announcements | Publish and manage internal announcements |
 | Staff Dashboard | Operational statistics and upcoming activities |
 | Volunteer Portal | Personal information, shifts, hours and announcements |
-| Account Settings | Personal password management |
+| Account Settings | Staff password management |
 
 ## Technology Stack
 
@@ -264,8 +264,19 @@ Current automated test coverage includes:
 - CSRF token generation
 - CSRF token validation
 
-Additional functional and integration tests will be
-introduced as the remaining modules are implemented.
+- Scheduling, capacity and conflicting assignments
+- Recorded hours and participation history
+- Announcements, staff account updates and volunteer data isolation
+- HTTP login, protected pages, logout and role checks with simulated database records
+
+Run these read-only checks from the backend folder after migrations on each local database.
+
+```powershell
+node scripts/checkDatabase.js development
+node scripts/checkDatabase.js test
+```
+
+See [acceptance checklist](AUDIT.md) for remaining verification. The application currently targets local development and testing. Public deployment requires a production database configuration and persistent session storage.
 
 ## Security
 
@@ -306,18 +317,18 @@ Git and GitHub are used for version control and collaboration.
 - [x] Volunteer account management
 - [x] Skills catalogue and assignment
 - [x] Fresh database migration verification
-- [ ] Volunteer search and filtering
-- [ ] Pagination and individual volunteer profiles
-- [ ] Event management
-- [ ] Shift scheduling
-- [ ] Volunteer assignments and capacity management
-- [ ] Volunteer hour tracking
-- [ ] Participation history
-- [ ] Announcement management
-- [ ] Staff dashboard
-- [ ] Volunteer dashboard
-- [ ] Personal password management
-- [ ] Responsive interface refinement
+- [x] Volunteer search and filtering
+- [x] Pagination and individual volunteer profiles
+- [x] Event management
+- [x] Shift scheduling
+- [x] Volunteer assignments and capacity management
+- [x] Volunteer hour tracking
+- [x] Participation history
+- [x] Announcement management
+- [x] Staff dashboard
+- [x] Volunteer dashboard
+- [x] Staff password management
+- [x] Responsive interface refinement
 - [ ] Integration and acceptance testing
 - [ ] Deployment preparation
 - [ ] Final documentation

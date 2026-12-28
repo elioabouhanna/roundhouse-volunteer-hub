@@ -1,0 +1,36 @@
+[hidden]{display:none!important}
+.bar,.record,.pager{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.bar,.record,#summary{padding:1.25rem 1.5rem;border-bottom:1px solid var(--rh-border,#e5e7eb)}
+.bar{align-items:end}
+.bar label:first-child,.record div{flex:1 1 13rem;min-width:0}
+label{display:grid;gap:.4rem;font-size:.875rem;font-weight:600;min-width:0}
+label>*{width:100%;min-width:0}
+#summary{background:#ecf9f6;color:#10685d;font-weight:600}
+.record div{overflow-wrap:anywhere}
+.record small,form small{display:block;color:#57697c}
+.pager{justify-content:flex-end;align-items:center}
+dialog{margin:auto;width:min(94vw,490px);border:none;border-radius:16px;color:inherit;padding:0}
+dialog::backdrop{background:#101f3080}
+#entry{display:grid;gap:1rem;padding:1.6rem}
+#heading{font-size:1.2rem}
+@media(max-width:650px){.bar label,.record div{flex:1 1 100%!important}.bar,.record{padding:1rem;gap:.6rem}.record button{margin-left:auto}}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+.metrics section{padding:18px 22px;color:#52647a;font-weight:500;font-size:14px}
+.metrics strong{display:block;font-size:26px;color:var(--rh-text);margin-top:5px}
+.metrics section:first-child strong{color:var(--rh-primary)}
+.rh-card-header,.ranges,.worker{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ranges{background:#f3f6f9;border-radius:10px;padding:4px;gap:2px}
+.ranges button{border:0;border-radius:7px;padding:7px 10px;background:none;color:#42566b;font-size:13px}
+.ranges button:hover,.ranges button:focus{background:white;color:var(--rh-primary)}
+.columns{display:grid;grid-template-columns:1.6fr 1fr 1.5fr .55fr 60px;align-items:center;gap:12px;padding:16px 22px;overflow-wrap:anywhere;font-size:14px}
+#labels{background:#f7f9fb;text-transform:uppercase;font-size:11px;font-weight:600;letter-spacing:.06em;color:#52647a}
+.worker{flex-wrap:nowrap}
+.manual{justify-self:start;background:#f1f5f9;color:#475569;border-radius:20px;padding:4px 10px;font-size:13px}
+#options form{display:grid;gap:12px;padding:24px}
+#owner{font-size:17px}
+#person{max-width:220px}
+#summary{text-align:center;padding:42px 16px;background:white;color:#52647a}
+@media(max-width:900px){
+#labels{display:none}.record.columns{grid-template-columns:minmax(0,1fr) auto}.worker{grid-column:1/-1}.record time{grid-column:1}.record button{grid-column:2;grid-row:1}.record>strong{grid-column:2;grid-row:2}
+.metrics{gap:6px}.metrics section{padding:10px;font-size:12px}.metrics strong{font-size:20px}#person{max-width:100%}
+}

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf-token" content="__CSRF_TOKEN__">
+<title>My Account | Roundhouse Volunteer Hub</title>
+<link rel="stylesheet" href="/assets/css/app.css">
+<link rel="stylesheet" href="/assets/css/navigation.css">
+<link rel="stylesheet" href="/assets/css/notifications.css">
+<link rel="stylesheet" href="/assets/css/staff.css">
+<script defer src="/assets/js/api.js"></script>
+<script defer src="/assets/js/notifications.js"></script>
+<script defer src="/assets/js/navigation.js"></script>
+<script defer src="/assets/js/staffAccount.js"></script>
+<script defer src="/assets/js/workspace.js"></script>
+<script defer src="/assets/js/passwordEye.js"></script>
+<script defer src="/assets/js/pages/account.js"></script>
+<link rel="stylesheet" href="/assets/css/workspace.css">
+</head>
+<body >
+<div class="rh-layout">
+<aside id="rh-sidebar" class="rh-sidebar"></aside>
+<div class="rh-main">
+<header id="rh-topbar" class="rh-topbar"></header>
+<main class="rh-content"><div class="rh-page-header"><div><h1 class="rh-page-title">My Account</h1>
+<p class="rh-page-description">Manage your staff profile and sign-in settings.</p></div></div>
+<div class="settings">
+<section class="rh-card"><header class="rh-card-header"><h2 class="rh-card-title" data-symbol="volunteers">Staff profile</h2></header>
+<form id="profile" class="rh-card-body">
+<label>Display name<input class="rh-input" name="name" id="display" maxlength="100" required autocomplete="name"></label>
+<label>Sign-in email<input class="rh-input" id="email" readonly></label>
+<p role="alert" hidden></p><button type="submit" class="rh-btn rh-btn-primary" disabled>Save changes</button></form></section>
+<section class="rh-card"><header class="rh-card-header"><h2 class="rh-card-title" data-symbol="settings">Change password</h2></header>
+<form id="security" class="rh-card-body">
+<label>Current password<input class="rh-input" type="password" required name="current" autocomplete="current-password"></label>
+<label>New password<input class="rh-input" type="password" required minlength="12" name="password" autocomplete="new-password"></label>
+<label>Confirm new password<input class="rh-input" type="password" required minlength="12" name="confirm" autocomplete="new-password"></label>
+<small>Use at least 12 characters, up to 72 bytes. Changing your password signs you out on all devices.</small>
+<p role="alert" hidden></p><button type="submit" class="rh-btn rh-btn-primary" disabled>Change password</button>
+</form></section></div></main></div></div></body></html>

@@ -66,7 +66,7 @@ async function requireAuth(req, res, next) {
 
 
             // Reject deleted staff accounts
-            if (!staff) {
+            if (!staff || req.session.passwordFingerprint !== createPasswordFingerprint(staff.password_hash)) {
 
                 return invalidateSession(req, res);
 

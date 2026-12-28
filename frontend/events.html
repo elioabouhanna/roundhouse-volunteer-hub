@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf-token" content="__CSRF_TOKEN__">
+<title>Events &amp; Shifts | Roundhouse Volunteer Hub</title>
+<link rel="stylesheet" href="/assets/css/app.css">
+<link rel="stylesheet" href="/assets/css/navigation.css">
+<link rel="stylesheet" href="/assets/css/notifications.css">
+<link rel="stylesheet" href="/assets/css/events.css">
+<script defer src="/assets/js/api.js"></script>
+<script defer src="/assets/js/notifications.js"></script>
+<script defer src="/assets/js/navigation.js"></script>
+<script defer src="/assets/js/staffAccount.js"></script>
+<script defer src="/assets/js/workspace.js"></script>
+<script defer src="/assets/js/pages/events.js"></script>
+<link rel="stylesheet" href="/assets/css/workspace.css">
+</head>
+<body >
+<div class="rh-layout">
+<aside id="rh-sidebar" class="rh-sidebar"></aside>
+<div class="rh-main">
+<header id="rh-topbar" class="rh-topbar"></header>
+<main class="rh-content">
+  <div class="rh-page-header">
+    <div><h1 class="rh-page-title">Events &amp; Shifts</h1>
+    <p class="rh-page-description">Plan an event, set capacity and assign your team.</p></div>
+    <button class="rh-btn rh-btn-primary" id="create">＋ Create event</button>
+  </div>
+  <div class="schedule">
+    <section class="rh-card calendar" aria-label="Events">
+      <div class="filters">
+        <input type="search" class="rh-input" placeholder="Search title or location" id="search" aria-label="Search events">
+        <select id="status" class="rh-select" aria-label="Event status">
+          <option value="">All events</option><option>Upcoming</option><option>Completed</option><option>Cancelled</option>
+        </select>
+      </div>
+      <div class="view-mode"><button id="toggleMonth" type="button" aria-expanded="false" aria-controls="month">Show calendar</button></div>
+      <div id="month" hidden></div>
+      <div id="list"></div>
+    </section>
+    <section id="detail" aria-live="polite" class="rh-card"></section>
+  </div>
+</main></div></div>
+<dialog id="panel" aria-labelledby="heading">
+<header class="rh-card-header"><h2 id="heading" class="rh-card-title"></h2><button id="close" class="rh-btn-icon" aria-label="Close">×</button></header>
+<form id="form" class="rh-card-body"></form>
+</dialog>
+</body></html>

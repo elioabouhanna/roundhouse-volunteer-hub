@@ -1,3 +1,4 @@
+"use strict";
 
 require("dotenv").config();
 
@@ -7,38 +8,69 @@ const path = require("path");
 const fs = require("fs/promises");
 
 
+// ======================================================
 // ROUTES
-const authRoutes = require("./routes/authRoutes");
-const volunteerRoutes = require("./routes/volunteerRoutes");
-const skillRoutes = require("./routes/skillRoutes");
+// ======================================================
+
+const authRoutes =
+    require("./routes/authRoutes");
+
+const volunteerRoutes =
+    require("./routes/volunteerRoutes");
+
+const skillRoutes =
+    require("./routes/skillRoutes");
+
+const staffAccountRoutes =
+    require("./routes/staffAccountRoutes");
 
 
+// ======================================================
 // AUTHENTICATION MIDDLEWARE
+// ======================================================
+
 const {
     requireStaff,
     requireVolunteer
 } = require("./middleware/authMiddleware");
 
 
+// ======================================================
 // CSRF MIDDLEWARE
+// ======================================================
+
 const {
     getCsrfToken,
     requireCsrf
 } = require("./middleware/csrfMiddleware");
 
 
+// ======================================================
+// APPLICATION CONFIGURATION
+// ======================================================
+
 const app = express();
 
-const frontendPath = path.join(
-    __dirname,
-    "../frontend"
-);
+const PORT = process.env.PORT || 3000;
 
 const isProduction =
     process.env.NODE_ENV === "production";
 
+const frontendPath = path.resolve(
+    __dirname,
+    "../frontend"
+);
 
-// VALIDATE ENVIRONMENT CONFIGURATION
+const assetsPath = path.join(
+    frontendPath,
+    "assets"
+);
+
+
+// ======================================================
+// ENVIRONMENT VALIDATION
+// ======================================================
+
 if (!process.env.SESSION_SECRET) {
 
     throw new Error(
@@ -48,19 +80,82 @@ if (!process.env.SESSION_SECRET) {
 }
 
 
+// ======================================================
 // SECURITY CONFIGURATION
+// ======================================================
+
 app.disable("x-powered-by");
 
+app.use((req, res, next) => {
 
+    res.setHeader(
+        "X-Content-Type-Options",
+        "nosniff"
+    );
+
+    res.setHeader(
+        "X-Frame-Options",
+        "DENY"
+    );
+
+    res.setHeader(
+        "Referrer-Policy",
+        "strict-origin-when-cross-origin"
+    );
+
+    next();
+
+});
+
+
+// ======================================================
+// STATIC FRONTEND ASSETS
+// ======================================================
+
+app.use(
+    "/assets",
+
+    express.static(assetsPath, {
+
+        index: false,
+
+        dotfiles: "deny",
+
+        redirect: false,
+
+        etag: true,
+
+        maxAge: isProduction
+            ? "1d"
+            : 0
+
+    })
+);
+
+
+// ======================================================
 // REQUEST BODY PARSING
+// ======================================================
+
 app.use(express.urlencoded({
-    extended: true
+
+    extended: true,
+
+    limit: "100kb"
+
 }));
 
-app.use(express.json());
+app.use(express.json({
+
+    limit: "100kb"
+
+}));
 
 
+// ======================================================
 // SESSION CONFIGURATION
+// ======================================================
+
 app.use(session({
 
     secret: process.env.SESSION_SECRET,
@@ -86,23 +181,46 @@ app.use(session({
 }));
 
 
+// ======================================================
 // GLOBAL CSRF PROTECTION
+// ======================================================
+
 app.use(requireCsrf);
+app.use("/api/announcements",require("./routes/announcementRoutes"));
+for(const page of ["announcements","account"]){
+    app.get("/"+page,requireStaff,(req,res)=>sendPageWithCsrf(req,res,page+".html"));
+}
+app.use("/api/hours", require("./routes/hourRoutes"));
+app.get("/hours", requireStaff, (req,res)=>sendPageWithCsrf(req,res,"hours.html"));
+
+app.use("/api/events", require("./routes/eventRoutes"));
+app.get("/events", requireStaff, (req, res) => sendPageWithCsrf(req, res, "events.html"));
 
 
-// SERVE HTML PAGES WITH CSRF TOKEN
-async function sendPageWithCsrf(req, res, filename) {
+// ======================================================
+// HTML PAGE RENDERING
+// ======================================================
+
+async function sendPageWithCsrf(
+    req,
+    res,
+    filename
+) {
 
     try {
 
-        const html = await fs.readFile(
-
-            path.join(frontendPath, filename),
-
-            "utf8"
-
+        const filePath = path.join(
+            frontendPath,
+            filename
         );
 
+        const html = await fs.readFile(
+            filePath,
+            "utf8"
+        );
+
+
+        // Verify CSRF placeholder
 
         if (!html.includes("__CSRF_TOKEN__")) {
 
@@ -113,7 +231,10 @@ async function sendPageWithCsrf(req, res, filename) {
         }
 
 
+        // Retrieve or generate CSRF token
+
         const token = getCsrfToken(req);
+
 
         const protectedHtml = html.replaceAll(
             "__CSRF_TOKEN__",
@@ -121,9 +242,17 @@ async function sendPageWithCsrf(req, res, filename) {
         );
 
 
-        res.set("Cache-Control", "no-store");
+        // Prevent caching of protected pages
 
-        return res.type("html").send(protectedHtml);
+        res.set(
+            "Cache-Control",
+            "no-store"
+        );
+
+
+        return res
+            .type("html")
+            .send(protectedHtml);
 
 
     } catch (error) {
@@ -133,24 +262,59 @@ async function sendPageWithCsrf(req, res, filename) {
             error
         );
 
-        return res.status(500).send(
-            "Internal server error"
-        );
+        return res
+            .status(500)
+            .send("Internal server error");
 
     }
 
 }
 
 
-// REGISTER API ROUTES
-app.use("/auth", authRoutes);
+// ======================================================
+// AUTHENTICATION ROUTES
+// ======================================================
 
-app.use("/api/volunteers", volunteerRoutes);
+app.use(
+    "/auth",
+    authRoutes
+);
 
-app.use("/api/skills", skillRoutes);
+
+// ======================================================
+// STAFF ACCOUNT API
+// ======================================================
+
+app.use(
+    "/api/staff",
+    staffAccountRoutes
+);
 
 
+// ======================================================
+// VOLUNTEER MANAGEMENT API
+// ======================================================
+
+app.use(
+    "/api/volunteers",
+    volunteerRoutes
+);
+
+
+// ======================================================
+// SKILLS MANAGEMENT API
+// ======================================================
+
+app.use(
+    "/api/skills",
+    skillRoutes
+);
+
+
+// ======================================================
 // LOGIN PAGE
+// ======================================================
+
 app.get("/login", (req, res) => {
 
     return sendPageWithCsrf(
@@ -162,7 +326,10 @@ app.get("/login", (req, res) => {
 });
 
 
+// ======================================================
 // STAFF DASHBOARD
+// ======================================================
+
 app.get("/", requireStaff, (req, res) => {
 
     return sendPageWithCsrf(
@@ -174,75 +341,55 @@ app.get("/", requireStaff, (req, res) => {
 });
 
 
+// ======================================================
 // VOLUNTEER MANAGEMENT PAGE
-app.get("/volunteers", requireStaff, (req, res) => {
+// ======================================================
 
-    return sendPageWithCsrf(
-        req,
-        res,
-        "volunteers.html"
-    );
+app.get(
+    "/volunteers",
+    requireStaff,
+    (req, res) => {
 
-});
+        return sendPageWithCsrf(
+            req,
+            res,
+            "volunteers.html"
+        );
+
+    }
+);
 
 
+// ======================================================
 // SKILLS MANAGEMENT PAGE
-app.get("/skills", requireStaff, (req, res) => {
+// ======================================================
 
-    return sendPageWithCsrf(
-        req,
-        res,
-        "skills.html"
-    );
+app.get(
+    "/skills",
+    requireStaff,
+    (req, res) => {
 
-});
+        return sendPageWithCsrf(
+            req,
+            res,
+            "skills.html"
+        );
+
+    }
+);
 
 
+// ======================================================
 // VOLUNTEER DASHBOARD
-app.get("/volunteer", requireVolunteer, (req, res) => {
+// ======================================================
 
-    const token = getCsrfToken(req);
-
-    return res.send(`
-        <!DOCTYPE html>
-        <html lang="en">
-
-        <head>
-
-            <meta charset="UTF-8">
-
-            <meta name="viewport"
-                  content="width=device-width, initial-scale=1">
-
-            <title>Volunteer Dashboard</title>
-
-        </head>
-
-        <body>
-
-            <h1>Volunteer dashboard coming next</h1>
-
-            <form action="/auth/logout" method="POST">
-
-                <input type="hidden"
-                       name="_csrf"
-                       value="${token}">
-
-                <button type="submit">
-                    Logout
-                </button>
-
-            </form>
-
-        </body>
-
-        </html>
-    `);
-
-});
-
+app.get("/api/portal/me",requireVolunteer,require("./controllers/portalController").me);
+app.get(["/volunteer","/volunteer/shifts","/volunteer/hours","/volunteer/announcements","/volunteer/profile"],
+    requireVolunteer,(req,res)=>sendPageWithCsrf(req,res,"portal.html"));
 
 // API HEALTH CHECK
+// ======================================================
+
 app.get("/api/health", (req, res) => {
 
     return res.json({
@@ -255,13 +402,15 @@ app.get("/api/health", (req, res) => {
 });
 
 
+// ======================================================
 // START SERVER
-const PORT = process.env.PORT || 3000;
+// ======================================================
 
-app.listen(PORT, () => {
+module.exports = app;
+if (require.main === module) app.listen(PORT, () => {
 
     console.log(
-        `Server running on http://localhost:${PORT}`
+        `Roundhouse Volunteer Hub running on http://localhost:${PORT}`
     );
 
 });

@@ -1,210 +1,643 @@
-
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
 
-    <meta charset="utf-8">
+    <meta charset="UTF-8">
 
     <meta name="viewport"
           content="width=device-width, initial-scale=1">
 
-    <title>Roundhouse Volunteer Hub</title>
+    <meta name="csrf-token"
+          content="__CSRF_TOKEN__">
+
+    <title>Dashboard | Roundhouse Volunteer Hub</title>
+
+
+    <!-- Typography -->
+
+    <link rel="preconnect"
+          href="https://fonts.googleapis.com">
+
+    <link rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
+
+
+    <!-- Shared stylesheets -->
 
     <link rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/@tabler/core@latest/dist/css/tabler.min.css">
+          href="/assets/css/app.css">
 
+    <link rel="stylesheet"
+          href="/assets/css/navigation.css">
+
+
+    <!-- Shared navigation -->
+
+    <script src="/assets/js/navigation.js"
+            defer></script>
+
+
+    <!-- Dashboard-specific styles -->
+
+    <link rel="stylesheet" href="/assets/css/notifications.css">
+    <link rel="stylesheet" href="/assets/css/dashboard.css">
+
+<link rel="stylesheet" href="/assets/css/workspace.css">
 </head>
+
 
 <body>
 
-    <div class="page">
+    <div class="rh-layout">
 
-        <aside class="navbar navbar-vertical navbar-expand-lg"
-               data-bs-theme="dark">
 
-            <div class="container-fluid">
+        <!-- ==========================================
+             SHARED SIDEBAR
+             ========================================== -->
 
-                <h1 class="navbar-brand">
-                    Roundhouse
-                </h1>
+        <aside id="rh-sidebar"
+               class="rh-sidebar"></aside>
 
-                <div class="navbar-collapse">
 
-                    <ul class="navbar-nav pt-lg-3">
+        <!-- ==========================================
+             MAIN APPLICATION
+             ========================================== -->
 
-                        <li class="nav-item active">
+        <div class="rh-main">
 
-                            <a class="nav-link" href="/">
-                                Dashboard
-                            </a>
 
-                        </li>
+            <!-- Shared top navigation -->
 
-                        <li class="nav-item">
+            <header id="rh-topbar"
+                    class="rh-topbar"></header>
 
-                            <a class="nav-link" href="/volunteers">
-                                Volunteers
-                            </a>
 
-                        </li>
+            <main class="rh-content rh-fade-in">
 
-                        <li class="nav-item">
 
-                            <a class="nav-link" href="#">
-                                Events & Shifts
-                            </a>
+                <!-- ==================================
+                     PAGE HEADER
+                     ================================== -->
 
-                        </li>
+                <div class="rh-page-header dashboard-heading">
 
-                        <li class="nav-item">
+                    <div>
 
-                            <a class="nav-link" href="#">
-                                Volunteer Hours
-                            </a>
+                        <h1 class="rh-page-title"
+                            id="dashboard-greeting">
+                            Welcome back
+                        </h1>
 
-                        </li>
+                        <p class="rh-page-description">
+                            Here's an overview of your volunteer program.
+                        </p>
 
-                        <li class="nav-item">
+                    </div>
 
-                            <a class="nav-link" href="#">
-                                Announcements
-                            </a>
 
-                        </li>
+                    <div class="dashboard-date">
 
-                        <li class="nav-item mt-3">
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.8"
+                             stroke-linecap="round"
+                             stroke-linejoin="round"
+                             aria-hidden="true">
 
-                            <form action="/auth/logout"
-                                  method="POST">
+                            <rect x="3"
+                                  y="5"
+                                  width="18"
+                                  height="16"
+                                  rx="3"></rect>
 
-                                <input type="hidden"
-                                       name="_csrf"
-                                       value="__CSRF_TOKEN__">
+                            <path d="M8 3v4"></path>
+                            <path d="M16 3v4"></path>
+                            <path d="M3 11h18"></path>
 
-                                <button type="submit"
-                                        class="btn btn-outline-danger w-100">
-                                    Logout
-                                </button>
+                        </svg>
 
-                            </form>
-
-                        </li>
-
-                    </ul>
-
-                </div>
-
-            </div>
-
-        </aside>
-
-
-        <div class="page-wrapper">
-
-            <div class="page-header">
-
-                <div class="container-xl">
-
-                    <h2 class="page-title">
-                        Dashboard
-                    </h2>
-
-                </div>
-
-            </div>
-
-
-            <div class="page-body">
-
-                <div class="container-xl">
-
-                    <div class="row row-deck row-cards">
-
-                        <div class="col-sm-6 col-lg-3">
-
-                            <div class="card">
-
-                                <div class="card-body">
-
-                                    <div class="subheader">
-                                        Active Volunteers
-                                    </div>
-
-                                    <div class="h1 mb-0">0</div>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                        <div class="col-sm-6 col-lg-3">
-
-                            <div class="card">
-
-                                <div class="card-body">
-
-                                    <div class="subheader">
-                                        Upcoming Events
-                                    </div>
-
-                                    <div class="h1 mb-0">0</div>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                        <div class="col-sm-6 col-lg-3">
-
-                            <div class="card">
-
-                                <div class="card-body">
-
-                                    <div class="subheader">
-                                        Hours This Month
-                                    </div>
-
-                                    <div class="h1 mb-0">0</div>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                        <div class="col-sm-6 col-lg-3">
-
-                            <div class="card">
-
-                                <div class="card-body">
-
-                                    <div class="subheader">
-                                        Open Shifts
-                                    </div>
-
-                                    <div class="h1 mb-0">0</div>
-
-                                </div>
-
-                            </div>
-
-                        </div>
+                        <span id="dashboard-date"></span>
 
                     </div>
 
                 </div>
 
-            </div>
+
+                <!-- ==================================
+                     ERROR MESSAGE
+                     ================================== -->
+
+                <div id="dashboard-error"
+                     class="rh-alert rh-alert-danger dashboard-error"
+                     role="alert"
+                     hidden>
+
+                    <span>
+                        Unable to load some dashboard information.
+                    </span>
+
+                    <button type="button"
+                            id="retry-dashboard"
+                            class="rh-btn rh-btn-secondary rh-btn-sm">
+                        Retry
+                    </button>
+
+                </div>
+
+
+                <!-- ==================================
+                     STATISTICS
+                     ================================== -->
+
+                <section class="rh-stats-grid"
+                         aria-label="Program statistics">
+
+
+                    <!-- Total volunteers -->
+
+                    <article class="rh-stat-card">
+
+                        <div>
+
+                            <div class="rh-stat-label">
+                                Total Volunteers
+                            </div>
+
+                            <div class="rh-stat-value"
+                                 id="total-volunteers">
+                                —
+                            </div>
+
+                            <div class="stat-description">
+                                Registered profiles
+                            </div>
+
+                        </div>
+
+                        <div class="rh-stat-icon stat-blue">
+
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+
+                                <circle cx="9" cy="7" r="4"></circle>
+
+                                <path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2"></path>
+
+                                <path d="M17 3a4 4 0 0 1 0 8"></path>
+
+                                <path d="M22 21v-2a6 6 0 0 0-4-5.65"></path>
+
+                            </svg>
+
+                        </div>
+
+                    </article>
+
+
+                    <!-- Active volunteers -->
+
+                    <article class="rh-stat-card">
+
+                        <div>
+
+                            <div class="rh-stat-label">
+                                Active Volunteers
+                            </div>
+
+                            <div class="rh-stat-value"
+                                 id="active-volunteers">
+                                —
+                            </div>
+
+                            <div class="stat-description">
+                                Available for assignment
+                            </div>
+
+                        </div>
+
+                        <div class="rh-stat-icon stat-green">
+
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+
+                                <circle cx="9" cy="7" r="4"></circle>
+
+                                <path d="M3 21v-2a6 6 0 0 1 6-6h1"></path>
+
+                                <path d="M14 17l3 3 5-6"></path>
+
+                            </svg>
+
+                        </div>
+
+                    </article>
+
+
+                    <!-- Volunteer accounts -->
+
+                    <article class="rh-stat-card">
+
+                        <div>
+
+                            <div class="rh-stat-label">
+                                Volunteer Accounts
+                            </div>
+
+                            <div class="rh-stat-value"
+                                 id="volunteer-accounts">
+                                —
+                            </div>
+
+                            <div class="stat-description">
+                                Login accounts created
+                            </div>
+
+                        </div>
+
+                        <div class="rh-stat-icon stat-purple">
+
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+
+                                <rect x="5"
+                                      y="10"
+                                      width="14"
+                                      height="11"
+                                      rx="2"></rect>
+
+                                <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+
+                                <path d="M12 14v3"></path>
+
+                            </svg>
+
+                        </div>
+
+                    </article>
+
+
+                    <!-- Skills -->
+
+                    <article class="rh-stat-card">
+
+                        <div>
+
+                            <div class="rh-stat-label">
+                                Total Skills
+                            </div>
+
+                            <div class="rh-stat-value"
+                                 id="total-skills">
+                                —
+                            </div>
+
+                            <div class="stat-description">
+                                Skills in catalogue
+                            </div>
+
+                        </div>
+
+                        <div class="rh-stat-icon stat-orange">
+
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+
+                                <path d="M12 2l3 6 7 1-5 5 1.2 7-6.2-3.3L5.8 21 7 14 2 9l7-1z"></path>
+
+                            </svg>
+
+                        </div>
+
+                    </article>
+
+                </section>
+
+
+                <!-- ==================================
+                     DASHBOARD CONTENT
+                     ================================== -->
+
+                <div class="dashboard-grid">
+
+
+                    <!-- LEFT COLUMN -->
+
+                    <div class="dashboard-column">
+
+
+                        <!-- Recent volunteers -->
+
+                        <section class="rh-card">
+
+                            <div class="rh-card-header">
+
+                                <h2 class="rh-card-title">
+                                    Recently Added Volunteers
+                                </h2>
+
+                                <a href="/volunteers"
+                                   class="dashboard-card-link">
+
+                                    View all
+
+                                    <svg viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="2"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round"
+                                         aria-hidden="true">
+
+                                        <path d="M5 12h14"></path>
+                                        <path d="M12 5l7 7-7 7"></path>
+
+                                    </svg>
+
+                                </a>
+
+                            </div>
+
+
+                            <div id="volunteer-list-loading"
+                                 class="rh-loading"
+                                 role="status">
+
+                                <span class="rh-spinner"></span>
+
+                                Loading volunteers...
+
+                            </div>
+
+
+                            <ul id="recent-volunteers"
+                                class="dashboard-volunteer-list"></ul>
+
+
+                            <div id="volunteer-empty"
+                                 class="dashboard-empty"
+                                 hidden>
+
+                                <h3>No volunteers yet</h3>
+
+                                <p>
+                                    Add your first volunteer to start
+                                    building your volunteer directory.
+                                </p>
+
+                            </div>
+
+
+                            <div id="volunteer-load-error"
+                                 class="dashboard-empty"
+                                 hidden>
+
+                                <h3>Volunteer information unavailable</h3>
+
+                                <p>
+                                    Please retry loading the dashboard.
+                                </p>
+
+                            </div>
+
+                        </section>
+
+
+                        <!-- Upcoming events -->
+
+                        <section class="rh-card">
+
+                            <div class="rh-card-header">
+
+                                <h2 class="rh-card-title">
+                                    Upcoming Events
+                                </h2>
+
+                            </div>
+
+                            <div id="upcoming-events" class="rh-card-body">Loading schedule…</div>
+                            <a href="/events" class="rh-card-footer">View schedule →</a>
+                            <script defer src="/assets/js/pages/eventSummary.js"></script>
+                        </section>
+
+                    </div>
+
+
+                    <!-- RIGHT COLUMN -->
+
+                    <div class="dashboard-column">
+
+
+                        <!-- Quick actions -->
+
+                        <section class="rh-card">
+
+                            <div class="rh-card-header">
+
+                                <h2 class="rh-card-title">
+                                    Quick Actions
+                                </h2>
+
+                            </div>
+
+                            <div class="rh-card-body">
+
+                                <div class="quick-actions">
+
+
+                                    <!-- Volunteers -->
+
+                                    <a href="/volunteers"
+                                       class="quick-action">
+
+                                        <span class="quick-action-icon stat-blue">
+
+                                            <svg viewBox="0 0 24 24"
+                                                 fill="none"
+                                                 stroke="currentColor"
+                                                 stroke-width="1.8"
+                                                 stroke-linecap="round"
+                                                 stroke-linejoin="round"
+                                                 aria-hidden="true">
+
+                                                <circle cx="9" cy="7" r="4"></circle>
+
+                                                <path d="M3 21v-2a6 6 0 0 1 6-6h1"></path>
+
+                                                <path d="M18 12v8"></path>
+
+                                                <path d="M14 16h8"></path>
+
+                                            </svg>
+
+                                        </span>
+
+                                        Manage Volunteers
+
+                                    </a>
+
+
+                                    <!-- Skills -->
+
+                                    <a href="/skills"
+                                       class="quick-action">
+
+                                        <span class="quick-action-icon stat-orange">
+
+                                            <svg viewBox="0 0 24 24"
+                                                 fill="none"
+                                                 stroke="currentColor"
+                                                 stroke-width="1.8"
+                                                 stroke-linecap="round"
+                                                 stroke-linejoin="round"
+                                                 aria-hidden="true">
+
+                                                <path d="M12 2l3 6 7 1-5 5 1.2 7-6.2-3.3L5.8 21 7 14 2 9l7-1z"></path>
+
+                                            </svg>
+
+                                        </span>
+
+                                        Manage Skills
+
+                                    </a>
+
+
+                                    <!-- Events -->
+
+                                    <a class="quick-action" href="/events?new=1"><span class="quick-action-icon stat-purple">
+
+                                            <svg viewBox="0 0 24 24"
+                                                 fill="none"
+                                                 stroke="currentColor"
+                                                 stroke-width="1.8"
+                                                 stroke-linecap="round"
+                                                 stroke-linejoin="round"
+                                                 aria-hidden="true">
+
+                                                <rect x="3"
+                                                      y="5"
+                                                      width="18"
+                                                      height="16"
+                                                      rx="3"></rect>
+
+                                                <path d="M8 3v4"></path>
+                                                <path d="M16 3v4"></path>
+                                                <path d="M3 11h18"></path>
+
+                                            </svg>
+
+                                        </span>
+
+                                        Create Event</a>
+
+                                    <!-- Hours -->
+
+                                    <a class="quick-action" href="/hours?new=1"><span class="quick-action-icon stat-green">
+
+                                            <svg viewBox="0 0 24 24"
+                                                 fill="none"
+                                                 stroke="currentColor"
+                                                 stroke-width="1.8"
+                                                 stroke-linecap="round"
+                                                 stroke-linejoin="round"
+                                                 aria-hidden="true">
+
+                                                <circle cx="12"
+                                                        cy="12"
+                                                        r="9"></circle>
+
+                                                <path d="M12 7v5l3 2"></path>
+
+                                            </svg>
+
+                                        </span><div>Record Hours<small id="month-hours" style="display:block;font-weight:400"></small></div></a>
+
+                                </div>
+
+                            </div>
+
+                        </section>
+
+
+                        <!-- Announcements -->
+
+                        <section class="rh-card">
+
+                            <div class="rh-card-header">
+
+                                <h2 class="rh-card-title">
+                                    Announcements
+                                </h2>
+
+                            <a href="/announcements">View all →</a></div>
+<div id="latest-posts" class="rh-card-body">Loading updates…</div>
+
+</section>
+
+                    </div>
+
+                </div>
+
+
+                <!-- ==================================
+                     FOOTER
+                     ================================== -->
+
+                <footer class="dashboard-footer">
+
+                    <span>
+                        © <span id="current-year"></span>
+                        Roundhouse Volunteer Hub
+                    </span>
+
+                    <span>
+                        Staff Workspace
+                    </span>
+
+                </footer>
+
+            </main>
 
         </div>
 
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@tabler/core@latest/dist/js/tabler.min.js"></script>
 
-</body>
+    <!-- ==============================================
+         DASHBOARD FUNCTIONALITY
+         ============================================== -->
+
+    <script src="/assets/js/api.js" defer></script>
+    <script src="/assets/js/notifications.js" defer></script>
+    <script src="/assets/js/pages/dashboard.js" defer></script>
+    <script src="/assets/js/staffAccount.js" defer></script>
+
+<script defer src="/assets/js/pages/news.js"></script></body>
 
 </html>
