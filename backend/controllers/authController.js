@@ -7,25 +7,49 @@ const {
     Volunteer
 } = require("../models");
 
+const {
+    createPasswordFingerprint
+} = require("../utils/passwordFingerprint");
 
-// Create a secure authenticated session
-async function createSession(req, userData) {
 
+// CREATE A SECURE SESSION
+async function createSession(req, data) {
+
+    // Prevent session fixation
     await new Promise((resolve, reject) => {
-        req.session.regenerate((err) => {
-            if (err) return reject(err);
+
+        req.session.regenerate(error => {
+
+            if (error) {
+                return reject(error);
+            }
+
             resolve();
+
         });
+
     });
 
-    Object.assign(req.session, userData);
 
+    // Store authenticated user information
+    Object.assign(req.session, data);
+
+
+    // Save session before redirecting
     await new Promise((resolve, reject) => {
-        req.session.save((err) => {
-            if (err) return reject(err);
+
+        req.session.save(error => {
+
+            if (error) {
+                return reject(error);
+            }
+
             resolve();
+
         });
+
     });
+
 }
 
 
@@ -34,120 +58,193 @@ exports.login = async (req, res) => {
 
     try {
 
-        const { email, password } = req.body || {};
+        const {
+            email,
+            password
+        } = req.body || {};
 
-        // Validate input
+
+        // Validate submitted credentials
         if (
             typeof email !== "string" ||
             typeof password !== "string" ||
             !email.trim() ||
-            !password
+            !password.trim()
         ) {
+
             return res.redirect("/login?error=missing");
+
         }
 
-        const cleanEmail = email.trim();
+
+        const cleanEmail =
+            email.trim().toLowerCase();
+
 
         if (cleanEmail.length > 150) {
+
             return res.redirect("/login?error=invalid");
+
         }
 
 
-        // 1. STAFF LOGIN
-        const staffUser = await StaffUser.findOne({
-            where: { email: cleanEmail }
+        // CHECK STAFF ACCOUNT
+        const staff = await StaffUser.findOne({
+
+            where: {
+                email: cleanEmail
+            }
+
         });
 
-        if (staffUser) {
 
-            const passwordIsValid = await bcrypt.compare(
+        if (staff) {
+
+            const validPassword = await bcrypt.compare(
                 password,
-                staffUser.password_hash
+                staff.password_hash
             );
 
-            if (passwordIsValid) {
 
-                await createSession(req, {
-                    userId: staffUser.user_id,
-                    userName: staffUser.name,
-                    role: "staff"
-                });
+            if (!validPassword) {
 
-                return res.redirect("/");
+                return res.redirect("/login?error=invalid");
+
             }
-        }
 
 
-        // 2. VOLUNTEER LOGIN
-        const volunteerAccount =
-            await VolunteerAccount.findOne({
+            await createSession(req, {
 
-                where: { email: cleanEmail },
+                userId: staff.user_id,
 
-                include: [
-                    {
-                        model: Volunteer,
-                        as: "volunteer"
-                    }
-                ]
+                role: "staff",
+
+                name: staff.name
+
             });
 
 
-        if (volunteerAccount) {
+            return res.redirect("/");
 
-            const volunteer = volunteerAccount.volunteer;
-
-            // Reject missing or inactive volunteer profiles
-            if (!volunteer || volunteer.status !== "active") {
-                return res.redirect("/login?error=invalid");
-            }
-
-            const passwordIsValid = await bcrypt.compare(
-                password,
-                volunteerAccount.password_hash
-            );
-
-            if (passwordIsValid) {
-
-                await createSession(req, {
-                    userId: volunteerAccount.account_id,
-                    volunteerId: volunteerAccount.volunteer_id,
-                    userName:
-                        `${volunteer.first_name} ${volunteer.last_name}`,
-                    role: "volunteer"
-                });
-
-                return res.redirect("/volunteer");
-            }
         }
 
 
-        // Invalid credentials
-        return res.redirect("/login?error=invalid");
+        // CHECK VOLUNTEER ACCOUNT
+        const account = await VolunteerAccount.findOne({
+
+            where: {
+                email: cleanEmail
+            },
+
+            include: [
+                {
+                    model: Volunteer,
+                    as: "volunteer"
+                }
+            ]
+
+        });
+
+
+        // Reject missing or inactive volunteers
+        if (
+            !account ||
+            !account.volunteer ||
+            account.volunteer.status !== "active"
+        ) {
+
+            return res.redirect("/login?error=invalid");
+
+        }
+
+
+        // Verify volunteer password
+        const validPassword = await bcrypt.compare(
+            password,
+            account.password_hash
+        );
+
+
+        if (!validPassword) {
+
+            return res.redirect("/login?error=invalid");
+
+        }
+
+
+        // Generate password fingerprint
+        const passwordFingerprint =
+            createPasswordFingerprint(
+                account.password_hash
+            );
+
+
+        // Create volunteer session
+        await createSession(req, {
+
+            userId: account.account_id,
+
+            volunteerId: account.volunteer_id,
+
+            role: "volunteer",
+
+            name:
+                `${account.volunteer.first_name} ${account.volunteer.last_name}`,
+
+            passwordFingerprint
+
+        });
+
+
+        return res.redirect("/volunteer");
+
 
     } catch (error) {
 
-        console.error("Login error:", error);
+        console.error(
+            "Login error:",
+            error.name
+        );
 
-        return res.status(500).send("Internal server error");
+
+        return res.status(500).send(
+            "Internal server error"
+        );
+
     }
+
 };
 
 
 // LOGOUT
 exports.logout = (req, res) => {
 
-    req.session.destroy((err) => {
+    req.session.destroy(error => {
 
-        if (err) {
+        if (error) {
 
-            console.error("Logout error:", err);
+            console.error(
+                "Logout error:",
+                error.name
+            );
 
-            return res.status(500).send("Logout error");
+            return res.status(500).send(
+                "Internal server error"
+            );
+
         }
 
-        res.clearCookie("connect.sid", { path: "/" });
+
+        // Clear session cookie
+        res.clearCookie("connect.sid", {
+
+            path: "/"
+
+        });
+
 
         return res.redirect("/login");
+
     });
+
 };

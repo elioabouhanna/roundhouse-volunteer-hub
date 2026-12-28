@@ -6,26 +6,39 @@ const session = require("express-session");
 const path = require("path");
 const fs = require("fs/promises");
 
-const authRoutes = require("./routes/authRoutes");
 
+// ROUTES
+const authRoutes = require("./routes/authRoutes");
+const volunteerRoutes = require("./routes/volunteerRoutes");
+const skillRoutes = require("./routes/skillRoutes");
+
+
+// AUTHENTICATION MIDDLEWARE
 const {
     requireStaff,
     requireVolunteer
 } = require("./middleware/authMiddleware");
 
+
+// CSRF MIDDLEWARE
 const {
     getCsrfToken,
     requireCsrf
 } = require("./middleware/csrfMiddleware");
 
+
 const app = express();
 
-const frontendPath = path.join(__dirname, "../frontend");
+const frontendPath = path.join(
+    __dirname,
+    "../frontend"
+);
 
-const isProduction = process.env.NODE_ENV === "production";
+const isProduction =
+    process.env.NODE_ENV === "production";
 
 
-// Validate required configuration
+// VALIDATE ENVIRONMENT CONFIGURATION
 if (!process.env.SESSION_SECRET) {
 
     throw new Error(
@@ -35,50 +48,49 @@ if (!process.env.SESSION_SECRET) {
 }
 
 
-// Disable unnecessary server information
+// SECURITY CONFIGURATION
 app.disable("x-powered-by");
 
 
-// Parse form and JSON data
-app.use(express.urlencoded({ extended: true }));
+// REQUEST BODY PARSING
+app.use(express.urlencoded({
+    extended: true
+}));
+
 app.use(express.json());
 
 
-// Secure session configuration
-app.use(
+// SESSION CONFIGURATION
+app.use(session({
 
-    session({
+    secret: process.env.SESSION_SECRET,
 
-        secret: process.env.SESSION_SECRET,
+    resave: false,
 
-        resave: false,
+    saveUninitialized: false,
 
-        saveUninitialized: false,
+    cookie: {
 
-        cookie: {
+        httpOnly: true,
 
-            httpOnly: true,
+        sameSite: "lax",
 
-            sameSite: "lax",
+        secure: isProduction,
 
-            secure: isProduction,
+        maxAge: 1000 * 60 * 60 * 2,
 
-            maxAge: 1000 * 60 * 60 * 2,
+        path: "/"
 
-            path: "/"
+    }
 
-        }
-
-    })
-
-);
+}));
 
 
-// Activate CSRF protection
+// GLOBAL CSRF PROTECTION
 app.use(requireCsrf);
 
 
-// Serve HTML pages with a session-specific CSRF token
+// SERVE HTML PAGES WITH CSRF TOKEN
 async function sendPageWithCsrf(req, res, filename) {
 
     try {
@@ -91,6 +103,7 @@ async function sendPageWithCsrf(req, res, filename) {
 
         );
 
+
         if (!html.includes("__CSRF_TOKEN__")) {
 
             throw new Error(
@@ -99,60 +112,99 @@ async function sendPageWithCsrf(req, res, filename) {
 
         }
 
+
         const token = getCsrfToken(req);
 
         const protectedHtml = html.replaceAll(
-
             "__CSRF_TOKEN__",
-
             token
-
         );
+
 
         res.set("Cache-Control", "no-store");
 
         return res.type("html").send(protectedHtml);
 
+
     } catch (error) {
 
-        console.error("Page loading error:", error);
+        console.error(
+            "Page loading error:",
+            error
+        );
 
-        return res.status(500).send("Internal server error");
+        return res.status(500).send(
+            "Internal server error"
+        );
 
     }
 
 }
 
 
-// Authentication routes
+// REGISTER API ROUTES
 app.use("/auth", authRoutes);
 
+app.use("/api/volunteers", volunteerRoutes);
 
-// Public login page
+app.use("/api/skills", skillRoutes);
+
+
+// LOGIN PAGE
 app.get("/login", (req, res) => {
 
-    return sendPageWithCsrf(req, res, "login.html");
+    return sendPageWithCsrf(
+        req,
+        res,
+        "login.html"
+    );
 
 });
 
 
-// Protected staff dashboard
+// STAFF DASHBOARD
 app.get("/", requireStaff, (req, res) => {
 
-    return sendPageWithCsrf(req, res, "index.html");
+    return sendPageWithCsrf(
+        req,
+        res,
+        "index.html"
+    );
 
 });
 
 
-// Protected volunteer dashboard
+// VOLUNTEER MANAGEMENT PAGE
+app.get("/volunteers", requireStaff, (req, res) => {
+
+    return sendPageWithCsrf(
+        req,
+        res,
+        "volunteers.html"
+    );
+
+});
+
+
+// SKILLS MANAGEMENT PAGE
+app.get("/skills", requireStaff, (req, res) => {
+
+    return sendPageWithCsrf(
+        req,
+        res,
+        "skills.html"
+    );
+
+});
+
+
+// VOLUNTEER DASHBOARD
 app.get("/volunteer", requireVolunteer, (req, res) => {
 
     const token = getCsrfToken(req);
 
     return res.send(`
-
         <!DOCTYPE html>
-
         <html lang="en">
 
         <head>
@@ -185,29 +237,31 @@ app.get("/volunteer", requireVolunteer, (req, res) => {
         </body>
 
         </html>
-
     `);
 
 });
 
 
-// Health test
+// API HEALTH CHECK
 app.get("/api/health", (req, res) => {
 
-    res.json({
+    return res.json({
 
-        message: "Roundhouse Volunteer Hub API is running"
+        message:
+            "Roundhouse Volunteer Hub API is running"
 
     });
 
 });
 
 
-// Start server
+// START SERVER
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
 
-    console.log(`Server running on http://localhost:${PORT}`);
+    console.log(
+        `Server running on http://localhost:${PORT}`
+    );
 
 });

@@ -1,120 +1,136 @@
-
 # Roundhouse Volunteer Hub
 
-Roundhouse Volunteer Hub is a web-based Volunteer Management
-Platform designed to centralize volunteer management, event
-organization, shift scheduling, participation tracking,
-and internal communication.
+Roundhouse Volunteer Hub is a full-stack web application designed
+to centralize volunteer management, event scheduling, shift
+assignments, participation tracking and internal communication.
 
 The platform provides separate interfaces for staff members
-and volunteers.
+and volunteers, with role-based access control and secure
+authentication.
 
-## Development Team
+## Project Information
 
-- Elio Abou Hanna
-- Charbel Eid
+| | |
+|---|---|
+| Project Type | Final Year Project |
+| University | Saint Joseph University of Beirut (USJ) |
+| Department | Computer Science |
+| Development Team | Elio Abou Hanna & Charbel Eid |
+| Supervisor | Dr. Ali Ibrahim |
+| Methodology | Scrum |
+| Status | Under Development |
 
-## Project Status
+## Project Objectives
 
-Currently under active development.
+- Centralize volunteer information.
+- Simplify event organization and shift scheduling.
+- Improve volunteer assignment management.
+- Track participation and volunteer hours.
+- Provide volunteers with access to their personal information.
+- Improve internal communication.
+- Maintain secure and controlled access to application data.
 
-The database architecture, authentication system,
-authorization mechanisms, and initial security foundation
-have been implemented and tested.
+## Features
 
-## Implemented Features
+### Authentication and Security
 
-- Staff login and logout
-- Volunteer login and logout
-- Role-based access control
+- Staff and volunteer authentication
+- Secure login and logout
+- Role-based authorization
 - Session-based authentication
-- Password hashing with bcrypt
-- Inactive volunteer account protection
-- Automatic invalidation of unauthorized sessions
-- Login rate limiting
+- Password hashing using bcrypt
 - CSRF protection
-- Login form validation and error messages
-- Initial staff dashboard interface
-- MySQL database with Sequelize migrations
-- Automated authentication and security unit tests
+- Login rate limiting
+- Session regeneration
+- Automatic session invalidation for inactive volunteers
+- Volunteer password reset and session invalidation
+- Server-side input validation
 
-## Planned Features
+### Volunteer Management
 
-### Staff
+- Create volunteer profiles
+- Edit volunteer information
+- View registered volunteers
+- Activate and deactivate volunteers
+- Create volunteer login accounts
+- Reset volunteer passwords
+- Synchronize volunteer profile and account email addresses
 
-- Volunteer management
-- Volunteer account management
-- Skills management
-- Volunteer search and filtering
-- Event management
-- Shift scheduling
-- Volunteer assignments
-- Shift capacity management
-- Volunteer hour tracking
-- Participation history
-- Announcement management
-- Dashboard statistics and analytics
+### Skills Management
 
-### Volunteers
+- Create volunteer skills
+- View the skills catalogue
+- Assign multiple skills to volunteers
+- Remove skills from volunteers
+- Prevent duplicate skill assignments
 
-- Personal dashboard
-- View personal information
-- View assigned shifts
-- View volunteer hours
-- View participation history
-- Read announcements
-- Change password
+### Upcoming Features
 
-## Technologies
+| Module | Functionality |
+|---|---|
+| Volunteer Directory | Search, filtering and pagination |
+| Volunteer Profiles | Individual profiles and participation history |
+| Event Management | Create and edit events |
+| Shift Management | Scheduling and capacity management |
+| Assignments | Assign and remove volunteers |
+| Volunteer Hours | Record, edit and calculate participation hours |
+| Announcements | Publish and manage internal announcements |
+| Staff Dashboard | Operational statistics and upcoming activities |
+| Volunteer Portal | Personal information, shifts, hours and announcements |
+| Account Settings | Personal password management |
 
-### Frontend
+## Technology Stack
 
-- HTML5
-- CSS3
-- JavaScript
-- Tabler UI
-
-### Backend
-
-- Node.js
-- Express.js
-- Express Session
-- bcrypt
-- Express Rate Limit
-- Node.js Crypto
-
-### Database
-
-- MySQL
-- Sequelize ORM
-- Sequelize CLI
-- MySQL Workbench
-
-### Development and Testing
-
-- Git and GitHub
-- Jira
-- Scrum
-- Postman
-- Node.js Test Runner
+| Layer | Technologies |
+|---|---|
+| Frontend | HTML5, CSS3, JavaScript, Tabler UI |
+| Backend | Node.js, Express.js |
+| Database | MySQL |
+| ORM | Sequelize |
+| Authentication | Express Session, bcrypt |
+| Security | CSRF protection, Express Rate Limit, Node.js Crypto |
+| Testing | Node.js Test Runner |
+| Version Control | Git, GitHub |
+| Project Management | Jira, Scrum |
+| Database Administration | MySQL Workbench |
 
 ## Architecture
 
-The application follows a layered client-server
-architecture.
+The application follows a layered client-server architecture
+with separation between presentation, request handling,
+business logic and data persistence.
 
-- Frontend: user interface and interaction
-- Routes: HTTP endpoint definitions
-- Controllers: request handling
-- Middleware: authentication, authorization and security
-- Models: database entities and relationships
-- Migrations: database structure and evolution
-- Seeders: initial development data
-- Tests: automated verification
+| Layer | Responsibility |
+|---|---|
+| Frontend | User interface and interaction |
+| Routes | HTTP endpoint definitions |
+| Controllers | Business logic and request processing |
+| Middleware | Authentication, authorization and security |
+| Models | Database entities and relationships |
+| Migrations | Database schema management |
+| Seeders | Initial application records |
+| Utilities | Reusable application functions |
+| Tests | Automated verification |
 
-## Database
+## Project Structure
 
-The database contains 10 application tables:
+| Directory | Description |
+|---|---|
+| backend/config/ | Database configuration |
+| backend/controllers/ | Application business logic |
+| backend/middleware/ | Authentication and security middleware |
+| backend/migrations/ | Database migrations |
+| backend/models/ | Sequelize models |
+| backend/routes/ | Application endpoints |
+| backend/seeders/ | Initial database records |
+| backend/Tests/ | Automated tests |
+| backend/utils/ | Shared utility functions |
+| frontend/ | Application interface |
+| database/ | Database documentation |
+
+## Database Design
+
+The relational database contains 10 application tables.
 
 - staff_users
 - volunteers
@@ -127,69 +143,101 @@ The database contains 10 application tables:
 - volunteer_hours
 - announcements
 
-Sequelize migrations are the single source of truth
-for the database structure.
+Sequelize migrations manage database creation and schema
+evolution.
 
-The database EER diagram is available in the project root.
+### Entity Relationship Diagram
+
+![Database Schema](database%20schema.png)
+
+Additional database documentation is available in the
+[Database Guide](database/README.md).
 
 ## Installation
 
 ### Prerequisites
 
-- Node.js 24 or a compatible version
+- Node.js 24
 - npm
 - MySQL Server
 - Git
 
 ### 1. Clone the repository
 
-    git clone https://github.com/elioabouhanna/roundhouse-volunteer-hub.git
-
-    cd roundhouse-volunteer-hub/backend
+```bash
+git clone https://github.com/elioabouhanna/roundhouse-volunteer-hub.git
+cd roundhouse-volunteer-hub/backend
+```
 
 ### 2. Install dependencies
 
-    npm ci
+```bash
+npm ci
+```
 
 ### 3. Configure environment variables
 
-Create a .env file inside the backend directory using
-.env.example as a template.
+Create a `.env` file inside the backend directory using
+`.env.example` as a template.
 
-Configure the MySQL connection, session secret,
-and initial development account credentials.
+Using PowerShell:
 
-Never commit the .env file to GitHub.
+```powershell
+Copy-Item .env.example .env
+```
 
-A random session secret can be generated using:
+Configure the following values:
 
-    node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+- MySQL connection credentials
+- Development database name
+- Testing database name
+- Session secret
+- Initial administrator credentials
+- Initial volunteer account information
 
-### 4. Create and initialize the database
+Use different database names for development and testing.
 
-    npx sequelize-cli db:create --env development
+Generate a random session secret using:
 
-    npx sequelize-cli db:migrate --env development
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
 
-### 5. Create initial development accounts
+Never commit the `.env` file to GitHub.
 
-For a fresh development database, run:
+### 4. Create the database
 
-    npx sequelize-cli db:seed --seed 20261008193346-create-admin-user.js --env development
+```bash
+npx sequelize-cli db:create --env development
+```
 
-    npx sequelize-cli db:seed --seed 20261027204713-create-volunteer-account.js --env development
+### 5. Run database migrations
 
-Account credentials are defined in the local .env file.
+```bash
+npx sequelize-cli db:migrate --env development
+```
 
-Do not rerun these seeders if the accounts already exist.
+### 6. Create initial accounts
 
-### 6. Start the application
+Ensure NODE_ENV is set to development.
 
-    npm start
+Run this command only on a fresh database.
+
+```bash
+npx sequelize-cli db:seed:all --env development
+```
+
+### 7. Start the application
+
+```bash
+npm start
+```
 
 For development with automatic server restarts:
 
-    npm run dev
+```bash
+npm run dev
+```
 
 Open the application at:
 
@@ -197,60 +245,84 @@ http://localhost:3000/login
 
 ## Automated Testing
 
-Run the automated tests from the backend directory:
+Run the automated test suite from the backend directory.
 
-    npm test
+```bash
+npm test
+```
 
-The current test suite contains 24 unit tests covering:
+Current automated test coverage includes:
 
 - Staff authentication
 - Volunteer authentication
-- Invalid credentials
-- Invalid request input
-- Logout
-- Role-based authorization
-- Inactive volunteer account protection
-- Session invalidation
+- Invalid credential handling
+- Input validation
+- Logout and session destruction
+- Role-based access control
+- Inactive volunteer restrictions
+- Password reset session invalidation
 - CSRF token generation
 - CSRF token validation
-- CSRF session isolation
 
-These tests use simulated requests and database responses
-without modifying the development database.
+Additional functional and integration tests will be
+introduced as the remaining modules are implemented.
 
 ## Security
 
-The application currently implements:
+The application implements several security measures:
 
 - bcrypt password hashing
-- Role-based access control
-- Session regeneration after authentication
-- Session invalidation
 - HTTP-only session cookies
 - SameSite cookie protection
-- Login rate limiting
 - CSRF protection
+- Login rate limiting
+- Session regeneration after authentication
+- Role-based authorization
 - Environment-based credential management
+- Server-side validation
+- Transactional database operations
 
-Production session storage, HTTPS configuration,
-and further security hardening will be addressed
-before deployment.
+Production session storage, deployment configuration and
+additional security testing are planned before public release.
 
 ## Project Management
 
 The project follows the Scrum methodology.
 
-Jira is used for product backlog management,
-sprint planning and development tracking.
+Jira is used to organize the product backlog, manage user
+stories and track development progress.
 
-Git and GitHub are used for version control
-and collaboration.
+Git and GitHub are used for version control and collaboration.
 
-## Future Development
+## Development Roadmap
 
-The next development stage focuses on volunteer
-management, followed by event scheduling, assignments,
-hour tracking, announcements and functional dashboards.
+- [x] Project planning and requirements analysis
+- [x] Database design
+- [x] Sequelize models and migrations
+- [x] Authentication and authorization
+- [x] Initial security implementation
+- [x] Authentication and CSRF unit tests
+- [x] Volunteer profile management
+- [x] Volunteer account management
+- [x] Skills catalogue and assignment
+- [x] Fresh database migration verification
+- [ ] Volunteer search and filtering
+- [ ] Pagination and individual volunteer profiles
+- [ ] Event management
+- [ ] Shift scheduling
+- [ ] Volunteer assignments and capacity management
+- [ ] Volunteer hour tracking
+- [ ] Participation history
+- [ ] Announcement management
+- [ ] Staff dashboard
+- [ ] Volunteer dashboard
+- [ ] Personal password management
+- [ ] Responsive interface refinement
+- [ ] Integration and acceptance testing
+- [ ] Deployment preparation
+- [ ] Final documentation
 
-The final stages will include UI/UX refinement,
-integration testing, deployment and documentation.
+## Authors
+
+- Elio Abou Hanna
+- Charbel Eid

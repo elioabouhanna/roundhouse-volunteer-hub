@@ -1,0 +1,1998 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="__CSRF_TOKEN__">
+
+    <title>Volunteers | Roundhouse Volunteer Hub</title>
+
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/@tabler/core@latest/dist/css/tabler.min.css">
+</head>
+
+<body>
+
+    <div class="page">
+
+        <!-- SIDEBAR -->
+        <aside class="navbar navbar-vertical navbar-expand-lg"
+               data-bs-theme="dark">
+
+            <div class="container-fluid">
+
+                <h1 class="navbar-brand">Roundhouse</h1>
+
+                <div class="navbar-collapse">
+
+                    <ul class="navbar-nav pt-lg-3">
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="/">Dashboard</a>
+                        </li>
+
+                        <li class="nav-item active">
+                            <a class="nav-link" href="/volunteers">Volunteers</a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="/skills">Skills</a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="#">Events & Shifts</a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="#">Volunteer Hours</a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="#">Announcements</a>
+                        </li>
+
+                        <li class="nav-item mt-3">
+
+                            <form action="/auth/logout" method="POST">
+
+                                <input type="hidden"
+                                       name="_csrf"
+                                       value="__CSRF_TOKEN__">
+
+                                <button type="submit"
+                                        class="btn btn-outline-danger w-100">
+                                    Logout
+                                </button>
+
+                            </form>
+
+                        </li>
+
+                    </ul>
+
+                </div>
+
+            </div>
+
+        </aside>
+
+
+        <!-- MAIN PAGE -->
+        <div class="page-wrapper">
+
+            <div class="page-header">
+
+                <div class="container-xl">
+
+                    <div class="row align-items-center">
+
+                        <div class="col">
+
+                            <h2 class="page-title">
+                                Volunteer Management
+                            </h2>
+
+                            <div class="text-secondary mt-1">
+                                View and manage registered volunteers.
+                            </div>
+
+                        </div>
+
+                        <div class="col-auto">
+
+                            <button type="button"
+                                    class="btn btn-primary"
+                                    id="add-volunteer-button"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#volunteer-modal">
+                                + Add Volunteer
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="page-body">
+
+                <div class="container-xl">
+
+                    <div id="success-message"
+                         class="alert alert-success"
+                         role="status"
+                         hidden></div>
+
+                    <div id="error-message"
+                         class="alert alert-danger"
+                         role="alert"
+                         hidden></div>
+
+
+                    <!-- VOLUNTEER TABLE -->
+                    <div class="card">
+
+                        <div class="card-header">
+                            <h3 class="card-title">Volunteers</h3>
+                        </div>
+
+                        <div class="card-body">
+
+                            <span id="volunteer-count">
+                                Loading volunteers...
+                            </span>
+
+                        </div>
+
+                        <div class="table-responsive">
+
+                            <table class="table card-table table-vcenter">
+
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>First Name</th>
+                                        <th>Last Name</th>
+                                        <th>Email</th>
+                                        <th>Phone</th>
+                                        <th>Skills</th>
+                                        <th>Status</th>
+                                        <th>Account</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="volunteers-table">
+
+                                    <tr>
+                                        <td colspan="9" class="text-center">
+                                            Loading...
+                                        </td>
+                                    </tr>
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ADD / EDIT VOLUNTEER MODAL -->
+    <div class="modal modal-blur fade"
+         id="volunteer-modal"
+         tabindex="-1"
+         aria-labelledby="volunteer-modal-title"
+         aria-hidden="true">
+
+        <div class="modal-dialog modal-dialog-centered">
+
+            <div class="modal-content">
+
+                <form id="volunteer-form"
+                      method="POST"
+                      action="/api/volunteers">
+
+                    <input type="hidden" name="_csrf"
+                           value="__CSRF_TOKEN__">
+
+                    <div class="modal-header">
+
+                        <h5 class="modal-title" id="volunteer-modal-title">
+                            Add Volunteer
+                        </h5>
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Close"></button>
+
+                    </div>
+
+                    <div class="modal-body">
+
+                        <div id="form-error"
+                             class="alert alert-danger"
+                             role="alert"
+                             hidden></div>
+
+                        <div class="row">
+
+                            <div class="col-md-6 mb-3">
+
+                                <label class="form-label required"
+                                       for="first-name">
+                                    First Name
+                                </label>
+
+                                <input type="text"
+                                       class="form-control"
+                                       id="first-name"
+                                       name="first_name"
+                                       maxlength="100"
+                                       placeholder="Enter first name"
+                                       required>
+
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+
+                                <label class="form-label required"
+                                       for="last-name">
+                                    Last Name
+                                </label>
+
+                                <input type="text"
+                                       class="form-control"
+                                       id="last-name"
+                                       name="last_name"
+                                       maxlength="100"
+                                       placeholder="Enter last name"
+                                       required>
+
+                            </div>
+
+                        </div>
+
+                        <div class="mb-3">
+
+                            <label class="form-label required"
+                                   for="volunteer-email">
+                                Email Address
+                            </label>
+
+                            <input type="email"
+                                   class="form-control"
+                                   id="volunteer-email"
+                                   name="email"
+                                   maxlength="150"
+                                   placeholder="Enter email address"
+                                   required>
+
+                        </div>
+
+                        <div class="mb-3">
+
+                            <label class="form-label required"
+                                   for="volunteer-phone">
+                                Phone Number
+                            </label>
+
+                            <input type="tel"
+                                   class="form-control"
+                                   id="volunteer-phone"
+                                   name="phone"
+                                   maxlength="30"
+                                   placeholder="+961 70 123 456"
+                                   required>
+
+                            <small class="form-hint">
+                                Enter a phone number containing
+                                7 to 15 digits.
+                            </small>
+
+                        </div>
+
+                        <div id="initial-status-section">
+
+                            <label class="form-label">
+                                Initial Status
+                            </label>
+
+                            <span class="badge bg-green-lt">
+                                Active
+                            </span>
+
+                            <div class="text-secondary small mt-3">
+                                A volunteer login account can be
+                                created separately.
+                            </div>
+
+                        </div>
+
+                        <div id="email-sync-notice"
+                             class="alert alert-info"
+                             hidden>
+
+                            Changing this volunteer's email address
+                            will also update their login email.
+                            Their existing password will remain unchanged.
+
+                        </div>
+
+                    </div>
+
+                    <div class="modal-footer">
+
+                        <button type="button"
+                                class="btn btn-secondary"
+                                data-bs-dismiss="modal">
+                            Cancel
+                        </button>
+
+                        <button type="submit"
+                                class="btn btn-primary"
+                                id="save-volunteer-button">
+                            Create Volunteer
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- CREATE ACCOUNT / RESET PASSWORD MODAL -->
+    <div class="modal modal-blur fade"
+         id="account-modal"
+         tabindex="-1"
+         aria-labelledby="account-modal-title"
+         aria-hidden="true">
+
+        <div class="modal-dialog modal-dialog-centered">
+
+            <div class="modal-content">
+
+                <form id="account-form" method="POST">
+
+                    <input type="hidden" name="_csrf"
+                           value="__CSRF_TOKEN__">
+
+                    <div class="modal-header">
+
+                        <h5 class="modal-title" id="account-modal-title">
+                            Create Volunteer Account
+                        </h5>
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Close"></button>
+
+                    </div>
+
+                    <div class="modal-body">
+
+                        <div id="account-error"
+                             class="alert alert-danger"
+                             role="alert"
+                             hidden></div>
+
+                        <div class="mb-3">
+
+                            <label class="form-label">Volunteer</label>
+
+                            <div id="account-volunteer-name"
+                                 class="form-control-plaintext"></div>
+
+                        </div>
+
+                        <div class="mb-3">
+
+                            <label class="form-label" for="account-email">
+                                Login Email
+                            </label>
+
+                            <input type="email"
+                                   class="form-control"
+                                   id="account-email"
+                                   autocomplete="off"
+                                   readonly>
+
+                            <small class="form-hint">
+                                Uses the volunteer's registered email.
+                            </small>
+
+                        </div>
+
+                        <div class="mb-3">
+
+                            <label class="form-label required"
+                                   id="password-label"
+                                   for="account-password">
+                                Initial Password
+                            </label>
+
+                            <input type="password"
+                                   class="form-control"
+                                   id="account-password"
+                                   name="password"
+                                   autocomplete="new-password"
+                                   minlength="12"
+                                   maxlength="72"
+                                   required>
+
+                            <small class="form-hint">
+                                Minimum 12 characters.
+                                Maximum 72 UTF-8 bytes.
+                            </small>
+
+                        </div>
+
+                        <div class="mb-3">
+
+                            <label class="form-label required"
+                                   for="confirm-password">
+                                Confirm Password
+                            </label>
+
+                            <input type="password"
+                                   class="form-control"
+                                   id="confirm-password"
+                                   autocomplete="new-password"
+                                   minlength="12"
+                                   maxlength="72"
+                                   required>
+
+                        </div>
+
+                        <div id="account-notice"
+                             class="alert alert-info"></div>
+
+                        <div id="inactive-account-notice"
+                             class="alert alert-warning"
+                             hidden>
+
+                            This volunteer is inactive and will not
+                            be able to log in until reactivated.
+
+                        </div>
+
+                    </div>
+
+                    <div class="modal-footer">
+
+                        <button type="button"
+                                class="btn btn-secondary"
+                                data-bs-dismiss="modal">
+                            Cancel
+                        </button>
+
+                        <button type="submit"
+                                class="btn btn-primary"
+                                id="save-account-button">
+                            Create Account
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ACTIVATE / DEACTIVATE MODAL -->
+    <div class="modal modal-blur fade"
+         id="status-modal"
+         tabindex="-1"
+         aria-labelledby="status-modal-title"
+         aria-hidden="true">
+
+        <div class="modal-dialog modal-dialog-centered">
+
+            <div class="modal-content">
+
+                <form id="status-form" method="POST">
+
+                    <input type="hidden" name="_csrf"
+                           value="__CSRF_TOKEN__">
+
+                    <div id="status-modal-color"
+                         class="modal-status bg-danger"></div>
+
+                    <div class="modal-header">
+
+                        <h5 class="modal-title" id="status-modal-title">
+                            Change Volunteer Status
+                        </h5>
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Close"></button>
+
+                    </div>
+
+                    <div class="modal-body">
+
+                        <div id="status-error"
+                             class="alert alert-danger"
+                             role="alert"
+                             hidden></div>
+
+                        <p id="status-description"></p>
+
+                        <div id="status-warning"
+                             class="alert alert-warning"></div>
+
+                        <p class="text-secondary small mb-0">
+                            The volunteer's personal information,
+                            account and participation history
+                            will remain saved.
+                        </p>
+
+                    </div>
+
+                    <div class="modal-footer">
+
+                        <button type="button"
+                                class="btn btn-secondary"
+                                data-bs-dismiss="modal">
+                            Cancel
+                        </button>
+
+                        <button type="submit"
+                                class="btn btn-danger"
+                                id="confirm-status-button">
+                            Confirm
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- MANAGE VOLUNTEER SKILLS MODAL -->
+    <div class="modal modal-blur fade"
+         id="skills-modal"
+         tabindex="-1"
+         aria-labelledby="skills-modal-title"
+         aria-hidden="true">
+
+        <div class="modal-dialog modal-dialog-centered
+                    modal-dialog-scrollable">
+
+            <div class="modal-content">
+
+                <form id="skills-form" method="POST">
+
+                    <input type="hidden" name="_csrf"
+                           value="__CSRF_TOKEN__">
+
+                    <div class="modal-header">
+
+                        <h5 class="modal-title" id="skills-modal-title">
+                            Manage Volunteer Skills
+                        </h5>
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Close"></button>
+
+                    </div>
+
+                    <div class="modal-body">
+
+                        <div id="skills-error"
+                             class="alert alert-danger"
+                             role="alert"
+                             hidden></div>
+
+                        <div class="mb-3">
+
+                            <label class="form-label">Volunteer</label>
+
+                            <div id="skills-volunteer-name"
+                                 class="form-control-plaintext"></div>
+
+                        </div>
+
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                Available Skills
+                            </label>
+
+                            <p class="text-secondary small">
+                                Select the skills to assign to this
+                                volunteer. Uncheck skills to remove them.
+                            </p>
+
+                            <div id="skills-options"
+                                 style="max-height: 280px; overflow-y: auto;">
+
+                                Loading skills...
+
+                            </div>
+
+                        </div>
+
+                        <div class="mb-3">
+
+                            <span id="selected-skills-count"
+                                  class="text-secondary"
+                                  aria-live="polite">
+                                Selected skills: 0
+                            </span>
+
+                        </div>
+
+                        <div class="alert alert-info mb-0">
+                            Need another skill?
+                            <a href="/skills">Open Skills Management</a>
+                            to create it.
+                        </div>
+
+                    </div>
+
+                    <div class="modal-footer">
+
+                        <button type="button"
+                                class="btn btn-secondary"
+                                data-bs-dismiss="modal">
+                            Cancel
+                        </button>
+
+                        <button type="submit"
+                                class="btn btn-primary"
+                                id="save-skills-button"
+                                disabled>
+                            Save Skills
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <script src="https://cdn.jsdelivr.net/npm/@tabler/core@latest/dist/js/tabler.min.js"></script>
+
+    <script>
+
+                // ELEMENT HELPER
+                const getElement = id => document.getElementById(id);
+
+
+                // PAGE ELEMENTS
+                const tableBody = getElement("volunteers-table");
+                const volunteerCount = getElement("volunteer-count");
+                const errorMessage = getElement("error-message");
+                const successMessage = getElement("success-message");
+
+
+                // VOLUNTEER FORM
+                const volunteerForm = getElement("volunteer-form");
+                const volunteerModal = getElement("volunteer-modal");
+                const volunteerButton = getElement("save-volunteer-button");
+                const volunteerModalTitle = getElement("volunteer-modal-title");
+                const formError = getElement("form-error");
+
+                const firstNameInput = getElement("first-name");
+                const lastNameInput = getElement("last-name");
+                const emailInput = getElement("volunteer-email");
+                const phoneInput = getElement("volunteer-phone");
+
+                const initialStatusSection =
+                    getElement("initial-status-section");
+
+                const emailSyncNotice =
+                    getElement("email-sync-notice");
+
+
+                // ACCOUNT FORM
+                const accountForm = getElement("account-form");
+                const accountModal = getElement("account-modal");
+                const accountButton = getElement("save-account-button");
+                const accountError = getElement("account-error");
+                const accountTitle = getElement("account-modal-title");
+
+                const accountName = getElement("account-volunteer-name");
+                const accountEmail = getElement("account-email");
+                const accountPassword = getElement("account-password");
+                const confirmPassword = getElement("confirm-password");
+                const passwordLabel = getElement("password-label");
+                const accountNotice = getElement("account-notice");
+
+                const inactiveAccountNotice =
+                    getElement("inactive-account-notice");
+
+
+                // STATUS FORM
+                const statusForm = getElement("status-form");
+                const statusModal = getElement("status-modal");
+                const statusError = getElement("status-error");
+                const statusButton = getElement("confirm-status-button");
+                const statusTitle = getElement("status-modal-title");
+                const statusDescription = getElement("status-description");
+                const statusWarning = getElement("status-warning");
+                const statusColor = getElement("status-modal-color");
+
+
+                // SKILLS FORM
+                const skillsForm = getElement("skills-form");
+                const skillsModal = getElement("skills-modal");
+                const skillsError = getElement("skills-error");
+                const skillsButton = getElement("save-skills-button");
+                const skillsOptions = getElement("skills-options");
+                const skillsVolunteerName = getElement("skills-volunteer-name");
+
+                const selectedSkillsCount =
+                    getElement("selected-skills-count");
+
+
+                // CSRF SECURITY
+                const csrfToken = document.querySelector(
+                    'meta[name="csrf-token"]'
+                ).content;
+
+
+                // STATE
+                let editingVolunteerId = null;
+
+                let selectedVolunteerId = null;
+                let accountMode = "create";
+
+                let statusVolunteerId = null;
+                let targetStatus = null;
+
+                let skillsVolunteerId = null;
+                let skillsReady = false;
+                let skillsRequestVersion = 0;
+
+                let isSavingVolunteer = false;
+                let isSavingAccount = false;
+                let isUpdatingStatus = false;
+                let isSavingSkills = false;
+
+                let successTimer;
+
+
+                // SUCCESS MESSAGE
+                function showSuccess(message) {
+
+                    clearTimeout(successTimer);
+
+                    successMessage.textContent = message;
+                    successMessage.hidden = false;
+
+                    successTimer = setTimeout(() => {
+                        successMessage.hidden = true;
+                    }, 5000);
+
+                }
+
+
+                // ERROR MESSAGE
+                function showError(element, message) {
+
+                    element.textContent = message;
+                    element.hidden = false;
+
+                }
+
+
+                // CREATE TABLE CELL
+                function createCell(row, value) {
+
+                    const cell = document.createElement("td");
+
+                    cell.textContent = value ?? "—";
+
+                    row.appendChild(cell);
+
+                    return cell;
+
+                }
+
+
+                // CREATE STATUS BADGE
+                function createBadge(row, text, className) {
+
+                    const cell = document.createElement("td");
+                    const badge = document.createElement("span");
+
+                    badge.className = className;
+                    badge.textContent = text;
+
+                    cell.appendChild(badge);
+                    row.appendChild(cell);
+
+                }
+
+
+                // CREATE SKILLS CELL
+                function createSkillsCell(row, skills) {
+
+                    const cell = document.createElement("td");
+
+                    if (!Array.isArray(skills)) {
+
+                        cell.textContent = "Skills unavailable";
+                        cell.className = "text-secondary";
+
+                    } else if (skills.length === 0) {
+
+                        cell.textContent = "No skills assigned";
+                        cell.className = "text-secondary";
+
+                    } else {
+
+                        const container = document.createElement("div");
+
+                        container.className = "d-flex flex-wrap gap-1";
+
+                        for (const skill of skills) {
+
+                            const badge = document.createElement("span");
+
+                            badge.className = "badge bg-blue-lt";
+                            badge.textContent = skill.skill_name;
+
+                            container.appendChild(badge);
+
+                        }
+
+                        cell.appendChild(container);
+
+                    }
+
+                    row.appendChild(cell);
+
+                }
+
+
+                // CREATE ACTION BUTTON
+                function createActionButton(
+                    text,
+                    className,
+                    modalTarget,
+                    onClick
+                ) {
+
+                    const button = document.createElement("button");
+
+                    button.type = "button";
+                    button.className = className;
+                    button.textContent = text;
+
+                    button.setAttribute("data-bs-toggle", "modal");
+                    button.setAttribute("data-bs-target", modalTarget);
+
+                    button.addEventListener("click", onClick);
+
+                    return button;
+
+                }
+
+
+                // TABLE PLACEHOLDER
+                function showTableMessage(message) {
+
+                    tableBody.replaceChildren();
+
+                    const row = document.createElement("tr");
+                    const cell = document.createElement("td");
+
+                    cell.colSpan = 9;
+                    cell.className = "text-center text-secondary";
+                    cell.textContent = message;
+
+                    row.appendChild(cell);
+                    tableBody.appendChild(row);
+
+                }
+
+
+                // PROTECTED API REQUEST
+                async function sendRequest(url, method = "GET", data) {
+
+                    const options = {
+                        method,
+                        cache: "no-store"
+                    };
+
+                    if (method !== "GET") {
+
+                        options.headers = {
+                            "Content-Type": "application/json",
+                            "X-CSRF-Token": csrfToken
+                        };
+
+                        options.body = JSON.stringify(data);
+
+                    }
+
+                    const response = await fetch(url, options);
+
+                    if (response.redirected) {
+
+                        window.location.href = "/login";
+                        return null;
+
+                    }
+
+                    if (response.status === 403) {
+
+                        throw new Error(
+                            "Access denied or session expired. Refresh the page and try again."
+                        );
+
+                    }
+
+                    const contentType =
+                        response.headers.get("content-type") || "";
+
+                    if (!contentType.includes("application/json")) {
+
+                        throw new Error("Unexpected server response.");
+
+                    }
+
+                    const result = await response.json();
+
+                    if (!response.ok || !result.success) {
+
+                        throw new Error(
+                            result.message || "The request failed."
+                        );
+
+                    }
+
+                    return result;
+
+                }
+
+
+                // PREPARE ADD VOLUNTEER FORM
+                function prepareAddForm() {
+
+                    editingVolunteerId = null;
+
+                    volunteerForm.reset();
+                    formError.hidden = true;
+
+                    volunteerModalTitle.textContent = "Add Volunteer";
+                    volunteerButton.textContent = "Create Volunteer";
+
+                    initialStatusSection.hidden = false;
+                    emailSyncNotice.hidden = true;
+
+                }
+
+
+                // PREPARE EDIT VOLUNTEER FORM
+                function prepareEditForm(volunteer) {
+
+                    volunteerForm.reset();
+                    formError.hidden = true;
+
+                    editingVolunteerId = volunteer.volunteer_id;
+
+                    volunteerModalTitle.textContent = "Edit Volunteer";
+                    volunteerButton.textContent = "Save Changes";
+
+                    firstNameInput.value = volunteer.first_name;
+                    lastNameInput.value = volunteer.last_name;
+                    emailInput.value = volunteer.email;
+                    phoneInput.value = volunteer.phone;
+
+                    initialStatusSection.hidden = true;
+                    emailSyncNotice.hidden = !volunteer.has_account;
+
+                }
+
+
+                // PREPARE ACCOUNT FORM
+                function prepareAccountForm(volunteer, mode) {
+
+                    accountForm.reset();
+                    accountError.hidden = true;
+
+                    selectedVolunteerId = volunteer.volunteer_id;
+                    accountMode = mode;
+
+                    accountName.textContent =
+                        `${volunteer.first_name} ${volunteer.last_name}`;
+
+                    accountEmail.value = volunteer.email;
+
+                    inactiveAccountNotice.hidden =
+                        volunteer.status === "active";
+
+                    const isReset = mode === "reset";
+
+                    accountTitle.textContent = isReset
+                        ? "Reset Volunteer Password"
+                        : "Create Volunteer Account";
+
+                    passwordLabel.textContent = isReset
+                        ? "New Password"
+                        : "Initial Password";
+
+                    accountButton.textContent = isReset
+                        ? "Reset Password"
+                        : "Create Account";
+
+                    accountButton.className = isReset
+                        ? "btn btn-warning"
+                        : "btn btn-primary";
+
+                    accountNotice.className = isReset
+                        ? "alert alert-warning"
+                        : "alert alert-info";
+
+                    accountNotice.textContent = isReset
+
+                        ? "The previous password will stop working. Existing sessions will be invalidated on their next protected request. Share the new password securely with the volunteer."
+
+                        : "Share the initial password securely with the volunteer. Their password will not be displayed after creation.";
+
+                }
+
+
+                // PREPARE STATUS FORM
+                function prepareStatusForm(volunteer) {
+
+                    statusError.hidden = true;
+
+                    statusVolunteerId = volunteer.volunteer_id;
+
+                    const isActive = volunteer.status === "active";
+
+                    targetStatus = isActive ? "inactive" : "active";
+
+                    const fullName =
+                        `${volunteer.first_name} ${volunteer.last_name}`;
+
+                    statusTitle.textContent = isActive
+                        ? "Deactivate Volunteer"
+                        : "Activate Volunteer";
+
+                    statusDescription.textContent = isActive
+                        ? `Are you sure you want to deactivate ${fullName}?`
+                        : `Are you sure you want to reactivate ${fullName}?`;
+
+                    statusWarning.className = isActive
+                        ? "alert alert-warning"
+                        : "alert alert-success";
+
+                    statusWarning.textContent = isActive
+
+                        ? "This volunteer will no longer be able to log in or access protected pages. Existing assignments and participation history will remain saved."
+
+                        : volunteer.has_account
+
+                            ? "This volunteer will be able to log in again using their existing credentials."
+
+                            : "This volunteer will become active. A login account can be created separately.";
+
+                    statusButton.className = isActive
+                        ? "btn btn-danger"
+                        : "btn btn-success";
+
+                    statusButton.textContent = isActive
+                        ? "Deactivate Volunteer"
+                        : "Activate Volunteer";
+
+                    statusColor.className = isActive
+                        ? "modal-status bg-danger"
+                        : "modal-status bg-success";
+
+                }
+
+
+                // UPDATE SELECTED SKILLS COUNT
+                function updateSelectedSkillsCount() {
+
+                    const selected = skillsOptions.querySelectorAll(
+                        'input[type="checkbox"]:checked'
+                    );
+
+                    selectedSkillsCount.textContent =
+                        `Selected skills: ${selected.length}`;
+
+                }
+
+
+                // DISPLAY AVAILABLE SKILLS AS CHECKBOXES
+                function displaySkillOptions(skills, assignedSkills) {
+
+                    skillsOptions.replaceChildren();
+
+                    const assignedIds = new Set(
+                        assignedSkills.map(skill => skill.skill_id)
+                    );
+
+                    if (skills.length === 0) {
+
+                        skillsOptions.textContent =
+                            "No skills available. Create a skill first.";
+
+                        updateSelectedSkillsCount();
+
+                        return;
+
+                    }
+
+                    for (const skill of skills) {
+
+                        const label = document.createElement("label");
+
+                        label.className = "form-check mb-2";
+
+                        const checkbox = document.createElement("input");
+
+                        checkbox.type = "checkbox";
+                        checkbox.className = "form-check-input";
+                        checkbox.name = "skill_ids";
+                        checkbox.value = String(skill.skill_id);
+
+                        checkbox.checked =
+                            assignedIds.has(skill.skill_id);
+
+                        const name = document.createElement("span");
+
+                        name.className = "form-check-label";
+                        name.textContent = skill.skill_name;
+
+                        label.appendChild(checkbox);
+                        label.appendChild(name);
+
+                        skillsOptions.appendChild(label);
+
+                    }
+
+                    updateSelectedSkillsCount();
+
+                }
+
+
+                // PREPARE MANAGE SKILLS FORM
+                async function prepareSkillsForm(volunteer) {
+
+                    const requestVersion = ++skillsRequestVersion;
+
+                    skillsForm.reset();
+                    skillsError.hidden = true;
+
+                    skillsVolunteerId = volunteer.volunteer_id;
+
+                    skillsReady = false;
+                    skillsButton.disabled = true;
+                    skillsButton.textContent = "Save Skills";
+
+                    skillsVolunteerName.textContent =
+                        `${volunteer.first_name} ${volunteer.last_name}`;
+
+                    skillsOptions.textContent = "Loading skills...";
+
+                    selectedSkillsCount.textContent =
+                        "Selected skills: 0";
+
+                    try {
+
+                        // Retrieve the latest catalogue and assignments
+                        const [catalogue, assigned] = await Promise.all([
+
+                            sendRequest("/api/skills"),
+
+                            sendRequest(
+                                `/api/volunteers/${volunteer.volunteer_id}/skills`
+                            )
+
+                        ]);
+
+                        // Ignore results from an outdated modal request
+                        if (requestVersion !== skillsRequestVersion) {
+                            return;
+                        }
+
+                        if (!catalogue || !assigned) return;
+
+                        if (
+                            !Array.isArray(catalogue.data) ||
+                            !Array.isArray(assigned.data)
+                        ) {
+                            throw new Error("Invalid skills response.");
+                        }
+
+                        // Avoid silently removing skills if data is inconsistent
+                        const availableIds = new Set(
+                            catalogue.data.map(skill => skill.skill_id)
+                        );
+
+                        if (
+                            assigned.data.some(
+                                skill => !availableIds.has(skill.skill_id)
+                            )
+                        ) {
+                            throw new Error(
+                                "The skills catalogue changed. Close and reopen this form."
+                            );
+                        }
+
+                        displaySkillOptions(
+                            catalogue.data,
+                            assigned.data
+                        );
+
+                        skillsReady = true;
+                        skillsButton.disabled = false;
+
+                    } catch (error) {
+
+                        if (requestVersion !== skillsRequestVersion) {
+                            return;
+                        }
+
+                        skillsOptions.textContent =
+                            "Unable to load available skills.";
+
+                        showError(
+                            skillsError,
+                            error.message || "Unable to load skills."
+                        );
+
+                    }
+
+                }
+
+
+                // DISPLAY VOLUNTEERS
+                function displayVolunteers(volunteers) {
+
+                    tableBody.replaceChildren();
+
+                    if (volunteers.length === 0) {
+
+                        showTableMessage("No volunteers found.");
+                        return;
+
+                    }
+
+                    for (const volunteer of volunteers) {
+
+                        const row = document.createElement("tr");
+
+                        createCell(row, volunteer.volunteer_id);
+                        createCell(row, volunteer.first_name);
+                        createCell(row, volunteer.last_name);
+                        createCell(row, volunteer.email);
+                        createCell(row, volunteer.phone);
+
+                        // Display assigned skills
+                        createSkillsCell(row, volunteer.skills);
+
+                        const isActive = volunteer.status === "active";
+
+                        createBadge(
+                            row,
+                            isActive ? "Active" : "Inactive",
+                            isActive
+                                ? "badge bg-green-lt"
+                                : "badge bg-red-lt"
+                        );
+
+                        createBadge(
+                            row,
+                            volunteer.has_account ? "Created" : "No Account",
+                            volunteer.has_account
+                                ? "badge bg-green-lt"
+                                : "badge bg-secondary-lt"
+                        );
+
+                        const actionsCell = document.createElement("td");
+                        const actions = document.createElement("div");
+
+                        actions.className = "d-flex flex-wrap gap-2";
+
+
+                        // EDIT VOLUNTEER
+                        actions.appendChild(
+                            createActionButton(
+                                "Edit",
+                                "btn btn-sm btn-outline-secondary",
+                                "#volunteer-modal",
+                                () => prepareEditForm(volunteer)
+                            )
+                        );
+
+
+                        // MANAGE SKILLS
+                        actions.appendChild(
+                            createActionButton(
+                                "Manage Skills",
+                                "btn btn-sm btn-outline-info",
+                                "#skills-modal",
+                                () => prepareSkillsForm(volunteer)
+                            )
+                        );
+
+
+                        // CREATE ACCOUNT
+                        if (!volunteer.has_account && isActive) {
+
+                            actions.appendChild(
+                                createActionButton(
+                                    "Create Account",
+                                    "btn btn-sm btn-outline-primary",
+                                    "#account-modal",
+                                    () => prepareAccountForm(
+                                        volunteer,
+                                        "create"
+                                    )
+                                )
+                            );
+
+                        }
+
+
+                        // RESET PASSWORD
+                        if (volunteer.has_account) {
+
+                            actions.appendChild(
+                                createActionButton(
+                                    "Reset Password",
+                                    "btn btn-sm btn-outline-warning",
+                                    "#account-modal",
+                                    () => prepareAccountForm(
+                                        volunteer,
+                                        "reset"
+                                    )
+                                )
+                            );
+
+                        }
+
+
+                        // ACTIVATE / DEACTIVATE
+                        actions.appendChild(
+                            createActionButton(
+                                isActive ? "Deactivate" : "Activate",
+
+                                isActive
+                                    ? "btn btn-sm btn-outline-danger"
+                                    : "btn btn-sm btn-outline-success",
+
+                                "#status-modal",
+
+                                () => prepareStatusForm(volunteer)
+                            )
+                        );
+
+                        actionsCell.appendChild(actions);
+                        row.appendChild(actionsCell);
+                        tableBody.appendChild(row);
+
+                    }
+
+                }
+
+
+                // LOAD VOLUNTEERS
+                async function loadVolunteers() {
+
+                    try {
+
+                        errorMessage.hidden = true;
+
+                        const result = await sendRequest("/api/volunteers");
+
+                        if (!result) return;
+
+                        if (!Array.isArray(result.data)) {
+
+                            throw new Error("Invalid server response.");
+
+                        }
+
+                        volunteerCount.textContent =
+                            `Total volunteers: ${result.count}`;
+
+                        displayVolunteers(result.data);
+
+                    } catch (error) {
+
+                        console.error(error);
+
+                        showError(
+                            errorMessage,
+                            "Unable to load volunteers. Please try again."
+                        );
+
+                        volunteerCount.textContent = "Volunteers unavailable";
+
+                        showTableMessage(
+                            "Unable to retrieve volunteer data."
+                        );
+
+                    }
+
+                }
+
+
+                // VALIDATE VOLUNTEER
+                function validateVolunteer(data) {
+
+                    if (
+                        !data.first_name ||
+                        !data.last_name ||
+                        !data.email ||
+                        !data.phone
+                    ) {
+                        return "All fields are required.";
+                    }
+
+                    if (
+                        data.first_name.length > 100 ||
+                        data.last_name.length > 100
+                    ) {
+                        return "Names cannot exceed 100 characters.";
+                    }
+
+                    if (
+                        data.email.length > 150 ||
+                        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)
+                    ) {
+                        return "Please enter a valid email address.";
+                    }
+
+                    const phoneDigits = data.phone.replace(/\D/g, "");
+
+                    if (
+                        data.phone.length > 30 ||
+                        !/^\+?[0-9\s().-]+$/.test(data.phone) ||
+                        phoneDigits.length < 7 ||
+                        phoneDigits.length > 15
+                    ) {
+                        return "Please enter a valid phone number containing 7 to 15 digits.";
+                    }
+
+                    return null;
+
+                }
+
+
+                // VALIDATE PASSWORD
+                function validatePassword(password, confirmation) {
+
+                    const passwordBytes =
+                        new TextEncoder().encode(password).length;
+
+                    if (
+                        password.length < 12 ||
+                        !password.trim() ||
+                        passwordBytes > 72
+                    ) {
+                        return "Password must contain at least 12 characters and cannot exceed 72 bytes.";
+                    }
+
+                    if (password !== confirmation) {
+
+                        return "Passwords do not match.";
+
+                    }
+
+                    return null;
+
+                }
+
+
+                // CLOSE MODAL
+                function closeModal(modal) {
+
+                    modal.querySelector(".btn-close").click();
+
+                }
+
+
+                // ADD VOLUNTEER BUTTON
+                getElement("add-volunteer-button")
+                    .addEventListener("click", prepareAddForm);
+
+
+                // CREATE OR UPDATE VOLUNTEER
+                volunteerForm.addEventListener("submit", async event => {
+
+                    event.preventDefault();
+
+                    if (isSavingVolunteer) return;
+
+                    formError.hidden = true;
+                    successMessage.hidden = true;
+
+                    const data = {
+                        first_name: firstNameInput.value.trim(),
+                        last_name: lastNameInput.value.trim(),
+                        email: emailInput.value.trim().toLowerCase(),
+                        phone: phoneInput.value.trim()
+                    };
+
+                    const validationError = validateVolunteer(data);
+
+                    if (validationError) {
+
+                        showError(formError, validationError);
+                        return;
+
+                    }
+
+                    const isEditing = editingVolunteerId !== null;
+
+                    const url = isEditing
+                        ? `/api/volunteers/${editingVolunteerId}`
+                        : "/api/volunteers";
+
+                    const method = isEditing ? "PUT" : "POST";
+
+                    isSavingVolunteer = true;
+
+                    volunteerButton.disabled = true;
+                    volunteerButton.textContent = isEditing
+                        ? "Saving..."
+                        : "Creating...";
+
+                    try {
+
+                        const result = await sendRequest(url, method, data);
+
+                        if (!result) return;
+
+                        await loadVolunteers();
+
+                        isSavingVolunteer = false;
+
+                        volunteerForm.reset();
+
+                        closeModal(volunteerModal);
+
+                        showSuccess(result.message);
+
+                    } catch (error) {
+
+                        showError(
+                            formError,
+                            error.message || "Unable to save volunteer."
+                        );
+
+                    } finally {
+
+                        isSavingVolunteer = false;
+
+                        volunteerButton.disabled = false;
+                        volunteerButton.textContent = isEditing
+                            ? "Save Changes"
+                            : "Create Volunteer";
+
+                    }
+
+                });
+
+
+                // CREATE ACCOUNT OR RESET PASSWORD
+                accountForm.addEventListener("submit", async event => {
+
+                    event.preventDefault();
+
+                    if (isSavingAccount) return;
+
+                    accountError.hidden = true;
+                    successMessage.hidden = true;
+
+                    if (!selectedVolunteerId) {
+
+                        showError(accountError, "No volunteer selected.");
+                        return;
+
+                    }
+
+                    const password = accountPassword.value;
+
+                    const validationError = validatePassword(
+                        password,
+                        confirmPassword.value
+                    );
+
+                    if (validationError) {
+
+                        showError(accountError, validationError);
+                        return;
+
+                    }
+
+                    const isReset = accountMode === "reset";
+
+                    const url = isReset
+                        ? `/api/volunteers/${selectedVolunteerId}/account/password`
+                        : `/api/volunteers/${selectedVolunteerId}/account`;
+
+                    const method = isReset ? "PATCH" : "POST";
+
+                    isSavingAccount = true;
+
+                    accountButton.disabled = true;
+                    accountButton.textContent = isReset
+                        ? "Resetting..."
+                        : "Creating...";
+
+                    try {
+
+                        const result = await sendRequest(
+                            url,
+                            method,
+                            { password }
+                        );
+
+                        if (!result) return;
+
+                        accountPassword.value = "";
+                        confirmPassword.value = "";
+
+                        await loadVolunteers();
+
+                        isSavingAccount = false;
+
+                        closeModal(accountModal);
+
+                        showSuccess(result.message);
+
+                    } catch (error) {
+
+                        showError(
+                            accountError,
+                            error.message || "Unable to save volunteer account."
+                        );
+
+                    } finally {
+
+                        isSavingAccount = false;
+
+                        accountButton.disabled = false;
+                        accountButton.textContent = isReset
+                            ? "Reset Password"
+                            : "Create Account";
+
+                    }
+
+                });
+
+
+                // ACTIVATE OR DEACTIVATE VOLUNTEER
+                statusForm.addEventListener("submit", async event => {
+
+                    event.preventDefault();
+
+                    if (isUpdatingStatus) return;
+
+                    statusError.hidden = true;
+                    successMessage.hidden = true;
+
+                    if (
+                        !statusVolunteerId ||
+                        !["active", "inactive"].includes(targetStatus)
+                    ) {
+
+                        showError(
+                            statusError,
+                            "No valid volunteer status selected."
+                        );
+
+                        return;
+
+                    }
+
+                    const newStatus = targetStatus;
+
+                    isUpdatingStatus = true;
+
+                    statusButton.disabled = true;
+                    statusButton.textContent = "Updating...";
+
+                    try {
+
+                        const result = await sendRequest(
+
+                            `/api/volunteers/${statusVolunteerId}/status`,
+
+                            "PATCH",
+
+                            { status: newStatus }
+
+                        );
+
+                        if (!result) return;
+
+                        await loadVolunteers();
+
+                        isUpdatingStatus = false;
+
+                        closeModal(statusModal);
+
+                        showSuccess(result.message);
+
+                    } catch (error) {
+
+                        showError(
+                            statusError,
+                            error.message || "Unable to update volunteer status."
+                        );
+
+                    } finally {
+
+                        isUpdatingStatus = false;
+
+                        statusButton.disabled = false;
+                        statusButton.textContent = newStatus === "active"
+                            ? "Activate Volunteer"
+                            : "Deactivate Volunteer";
+
+                    }
+
+                });
+
+
+                // SKILLS SELECTION CHANGE
+                skillsOptions.addEventListener("change", () => {
+
+                    skillsError.hidden = true;
+
+                    updateSelectedSkillsCount();
+
+                });
+
+
+                // SAVE VOLUNTEER SKILLS
+                skillsForm.addEventListener("submit", async event => {
+
+                    event.preventDefault();
+
+                    if (isSavingSkills) return;
+
+                    skillsError.hidden = true;
+                    successMessage.hidden = true;
+
+                    if (!skillsVolunteerId || !skillsReady) {
+
+                        showError(
+                            skillsError,
+                            "Volunteer skills have not finished loading."
+                        );
+
+                        return;
+
+                    }
+
+                    const checkboxes = skillsOptions.querySelectorAll(
+                        'input[type="checkbox"]'
+                    );
+
+                    const skillIds = Array.from(checkboxes)
+
+                        .filter(checkbox => checkbox.checked)
+
+                        .map(checkbox => Number(checkbox.value));
+
+                    isSavingSkills = true;
+
+                    skillsButton.disabled = true;
+                    skillsButton.textContent = "Saving...";
+
+                    checkboxes.forEach(checkbox => {
+                        checkbox.disabled = true;
+                    });
+
+                    try {
+
+                        const result = await sendRequest(
+
+                            `/api/volunteers/${skillsVolunteerId}/skills`,
+
+                            "PUT",
+
+                            { skill_ids: skillIds }
+
+                        );
+
+                        if (!result) return;
+
+                        await loadVolunteers();
+
+                        isSavingSkills = false;
+
+                        closeModal(skillsModal);
+
+                        showSuccess(
+                            result.message ||
+                            "Volunteer skills updated successfully."
+                        );
+
+                    } catch (error) {
+
+                        showError(
+                            skillsError,
+                            error.message || "Unable to update volunteer skills."
+                        );
+
+                    } finally {
+
+                        isSavingSkills = false;
+
+                        skillsButton.disabled = !skillsReady;
+                        skillsButton.textContent = "Save Skills";
+
+                        checkboxes.forEach(checkbox => {
+                            checkbox.disabled = false;
+                        });
+
+                    }
+
+                });
+
+
+                // CLEAR FORM ERRORS
+                volunteerForm.addEventListener("input", () => {
+                    formError.hidden = true;
+                });
+
+                volunteerForm.addEventListener("focusin", () => {
+                    formError.hidden = true;
+                });
+
+                accountForm.addEventListener("input", () => {
+                    accountError.hidden = true;
+                });
+
+                accountForm.addEventListener("focusin", () => {
+                    accountError.hidden = true;
+                });
+
+
+                // RESET VOLUNTEER MODAL
+                volunteerModal.addEventListener(
+                    "hidden.bs.modal",
+                    prepareAddForm
+                );
+
+
+                // RESET ACCOUNT MODAL
+                accountModal.addEventListener("hidden.bs.modal", () => {
+
+                    accountForm.reset();
+
+                    accountPassword.value = "";
+                    confirmPassword.value = "";
+
+                    accountName.textContent = "";
+                    accountEmail.value = "";
+
+                    accountError.hidden = true;
+                    inactiveAccountNotice.hidden = true;
+
+                    selectedVolunteerId = null;
+                    accountMode = "create";
+
+                });
+
+
+                // RESET STATUS MODAL
+                statusModal.addEventListener("hidden.bs.modal", () => {
+
+                    statusError.hidden = true;
+
+                    statusVolunteerId = null;
+                    targetStatus = null;
+
+                });
+
+
+                // RESET SKILLS MODAL
+                skillsModal.addEventListener("hidden.bs.modal", () => {
+
+                    // Invalidate any pending skills request
+                    skillsRequestVersion++;
+
+                    skillsForm.reset();
+
+                    skillsVolunteerId = null;
+                    skillsReady = false;
+
+                    skillsVolunteerName.textContent = "";
+                    skillsOptions.replaceChildren();
+
+                    skillsError.hidden = true;
+                    skillsButton.disabled = true;
+
+                    selectedSkillsCount.textContent =
+                        "Selected skills: 0";
+
+                });
+
+
+                // PREVENT MODAL CLOSING WHILE SAVING
+                volunteerModal.addEventListener("hide.bs.modal", event => {
+
+                    if (isSavingVolunteer) {
+                        event.preventDefault();
+                    }
+
+                });
+
+                accountModal.addEventListener("hide.bs.modal", event => {
+
+                    if (isSavingAccount) {
+                        event.preventDefault();
+                    }
+
+                });
+
+                statusModal.addEventListener("hide.bs.modal", event => {
+
+                    if (isUpdatingStatus) {
+                        event.preventDefault();
+                    }
+
+                });
+
+                skillsModal.addEventListener("hide.bs.modal", event => {
+
+                    if (isSavingSkills) {
+                        event.preventDefault();
+                    }
+
+                });
+
+
+                // INITIAL PAGE LOAD
+                loadVolunteers();
+
+    </script>
+
+</body>
+
+</html>
