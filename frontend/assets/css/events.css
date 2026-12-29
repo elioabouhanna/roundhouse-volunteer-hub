@@ -47,3 +47,20 @@
 .date-cell{color:var(--rh-primary);background:#ccfbf1;border:none;border-radius:7px;font-weight:600;padding:8px 0}
 .date-cell:disabled{background:transparent;color:#697a8e;font-weight:400}
 .date-cell[aria-pressed=true]{color:white;background:var(--rh-primary)}
+.shift-tags,.skill-options{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 12px}
+.target-skills{margin:0;padding:0;border:0;min-width:0}
+.target-skills legend{font-size:14px;font-weight:600;padding:0}
+#form .target-skills p,.score-info,.match-count,.match-selection{font-size:13px;line-height:1.5}
+.skill-options{margin:10px 0 0;max-height:150px;overflow:auto;padding:3px}
+#form .skill-options label{cursor:pointer;display:flex;gap:6px;align-items:center;padding:6px 10px;border:1px solid #dbe3e7;border-radius:12px;font-weight:500}
+#form .skill-options label:has(:checked){background:#e7faf6;color:#065e57;border-color:#58aa9e}
+#panel #form .skill-options input{width:16px;height:16px;min-height:0;margin:0;accent-color:#09766b}
+.score-info summary{font-weight:600;cursor:pointer;color:#0b6c63}
+.match-list{overflow:auto;max-height:34vh;padding:3px;display:grid;gap:8px}
+.match-row{background:white;border:1px solid #dce5e9;border-radius:12px;padding:12px 14px;text-align:left;color:#25364a;font:inherit;font-size:14px;display:grid;gap:4px;overflow-wrap:anywhere;cursor:pointer}
+.match-row small{color:#50647b;font-size:13px}
+.match-title{display:flex;gap:10px;justify-content:space-between}
+.match-title .score,.match-row .known{color:#09675f}
+.match-row:hover{background:#f2faf8}
+.match-row[aria-pressed=true]{background:#e9faf5;border-color:#087769;box-shadow:inset 3px 0 #087769}
+#form:has(.match-list){grid-template-columns:minmax(0,1fr)}

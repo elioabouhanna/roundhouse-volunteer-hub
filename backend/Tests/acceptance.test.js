@@ -45,7 +45,7 @@ for(const role of ["staff","volunteer"])test(role+" HTTP login, protected pages,
     assert.equal(result.location,home);
     assert.notEqual(cookie,before);
     const paths=role==="staff"?["/","/events","/volunteers","/skills","/account","/hours","/announcements"]:
-        ["/volunteer","/volunteer/shifts","/volunteer/profile","/volunteer/announcements","/volunteer/hours"];
+        ["/volunteer","/volunteer/availability","/volunteer/shifts","/volunteer/profile","/volunteer/announcements","/volunteer/hours"];
     for(const path of paths){
         const page=await request(path);
         assert.equal(page.status,200,path);
@@ -55,6 +55,8 @@ for(const role of ["staff","volunteer"])test(role+" HTTP login, protected pages,
     assert.equal((await request(role==="staff"?"/api/portal/me":"/api/hours/history/8")).status,403);
     assert.equal((await request("/auth/logout",{})).status,403);
     if(role==="volunteer")assert.equal((await request("/api/announcements",{_csrf:csrf})).status,403);
+    for(const path of role==="staff"?["/api/portal/availability"]:["/api/availability/1","/api/events/1/shifts/1/suggestions"])
+        assert.equal((await request(path)).status,403);
     const old=cookie;
     assert.equal((await request("/auth/logout",{_csrf:csrf})).location,"/login");
     cookie=old;

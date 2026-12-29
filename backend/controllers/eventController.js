@@ -1,5 +1,6 @@
 "use strict";
 const {sequelize, Sequelize, Event, Shift, Volunteer, ShiftAssignment, VolunteerHour} = require("../models");
+const matching=require("./matchingController");
 const {Op,Transaction} = Sequelize;
 
 function check(ok,message,status=400) {
@@ -44,7 +45,7 @@ function endpoint(fn,created=false) {
 }
 
 exports.list=endpoint(async()=>Event.findAll({
-    include:[{model:Shift,as:"shifts",include:[{
+    include:[{model:Shift,as:"shifts",include:[{model:require("../models").Skill,as:"targetSkills",attributes:["skill_id","skill_name"],through:{attributes:[]}},{
         model:ShiftAssignment,as:"assignments",attributes:["volunteer_id","assignment_id"],
         include:[{model:Volunteer,as:"volunteer",attributes:["volunteer_id","first_name","last_name","status"]}]
     }]}],
@@ -106,9 +107,11 @@ exports.edit=mutate(async ({event,body,lock,transaction})=>{
 function ensureOpen(event) {
     check(event.status==="upcoming","Only upcoming events accept schedule changes.",409);
 }
-exports.addShift=mutate(({event,body,transaction})=>{
+exports.addShift=mutate(async ({event,body,transaction})=>{
     ensureOpen(event);
-    return Shift.create({...shiftData(body),event_id:event.event_id},{transaction});
+    const row=await Shift.create({...shiftData(body),event_id:event.event_id},{transaction});
+    await matching.setSkills(row.shift_id,body.skill_ids,transaction);
+    return row;
 },true);
 exports.editShift=mutate(async ({event,shift,body,lock,transaction})=>{
     ensureOpen(event);
@@ -117,6 +120,7 @@ exports.editShift=mutate(async ({event,shift,body,lock,transaction})=>{
     check(changes.capacity>=ids.length,"Capacity cannot be lower than current attendance.",409);
     const moved=shift.start_time.slice(0,5)!==changes.start_time||shift.end_time.slice(0,5)!==changes.end_time;
     if(moved) await protectHours({shift_id:shift.shift_id},transaction);
+    await matching.setSkills(shift.shift_id,body.skill_ids,transaction);
     await shift.update(changes,{transaction});
     if(moved) await verifySchedule(ids,lock);
     return shift;
@@ -129,6 +133,7 @@ exports.assign=mutate(async ({event,shift,body,lock,transaction})=>{
     check(ids.length<shift.capacity,"This shift is full.",409);
     const volunteer=await Volunteer.findByPk(volunteer_id,lock);
     check(volunteer && volunteer.status==="active","Select an active volunteer.",409);
+    await matching.checkAvailability(volunteer_id,event.event_date,shift,transaction);
     const row=await ShiftAssignment.create({shift_id:shift.shift_id,volunteer_id},{transaction});
     await verifySchedule([volunteer_id],lock);
     return row;

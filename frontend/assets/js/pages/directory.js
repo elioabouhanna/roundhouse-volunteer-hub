@@ -260,7 +260,14 @@
             const timeline=node("details","participation");
             const summary=node("summary","","Loading participation history…");
             timeline.append(summary);
-            editor.append(history,timeline);
+            const windows=node("details"),caption=node("summary","","Weekly availability");
+            windows.append(caption);
+            editor.append(windows,history,timeline);
+            api.get("/api/availability/"+v.volunteer_id).then(({data})=>{
+                const days=["","Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+                windows.append(node("p","",data.weekly.map(w=>days[w.weekday]+" "+w.start_time+"–"+w.end_time).join(" · ")||"No weekly hours shared."));
+                if(data.dates.length)windows.append(node("p","","Unavailable on "+data.dates.join(", ")));
+            }).catch(()=>caption.textContent="Availability unavailable. Reopen to retry.");
             api.get("/api/hours/history/"+v.volunteer_id).then(({data,today})=>{
                 const rows=participationHistory(data.shifts,data.hours,today);
                 const total=data.hours.reduce((n,r)=>n+Math.round(r.hours*100),0)/100;

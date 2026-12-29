@@ -70,6 +70,89 @@
         }).catch(()=>panel.body.replaceChildren(note("Unable to load announcements. Refresh to retry.")));
         return panel.view;
     }
+    async function availabilityPage(){
+        const loading=note("Loading your hours…");
+        root.append(loading);
+        try{
+            const {data}=await api.get("/api/portal/availability");
+            const weekly=card("Weekly hours"),exceptions=card("Days off");
+            const form=el("form","","availability-form");
+            const grid=box("split",weekly.view,exceptions.view);
+            const status=note("");
+            status.setAttribute("role","status");
+            const submit=el("button","Save availability","rh-btn rh-btn-primary");
+            submit.type="submit";
+            const fields=el("fieldset","","week-fields");
+            fields.append(el("legend","Choose the days you can work. Leave all days off to mark your weekly schedule as unknown.","note"));
+            weekly.body.append(fields);
+            const rows=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"].map((name,index)=>{
+                const weekday=index+1,entry=data.weekly.find(w=>w.weekday===weekday);
+                const label=el("label"),check=el("input");
+                check.type="checkbox";check.checked=!!entry;
+                label.append(check,document.createTextNode(name));
+                function timeInput(value,hint){
+                    const input=el("input","","rh-input");
+                    input.type="time";input.value=value;input.required=true;
+                    input.setAttribute("aria-label",name+" "+hint);
+                    return input;
+                }
+                const from=timeInput(entry?.start_time||"09:00","start"),to=timeInput(entry?.end_time||"17:00","end");
+                const times=box("week-times",from,el("span","–"),to);
+                const off=el("span","Off","note");
+                const draw=()=>{
+                    times.hidden=from.disabled=to.disabled=!check.checked;
+                    off.hidden=check.checked;
+                };
+                check.onchange=draw;draw();
+                fields.append(box("week-row",label,times,off));
+                return {check,weekday,from,to};
+            });
+            const dates=new Set(data.dates);
+            const input=el("input","","rh-input");input.type="date";input.setAttribute("aria-label","Unavailable date");
+            const addDate=el("button","Add date","rh-btn rh-btn-secondary");addDate.type="button";
+            const list=box("off-dates");
+            function drawDates(){
+                list.replaceChildren();
+                if(!dates.size)list.append(note("No days off selected."));
+                for(const d of [...dates].sort()){
+                    const remove=el("button","Remove","rh-btn rh-btn-sm rh-btn-secondary");
+                    remove.type="button";remove.setAttribute("aria-label","Remove "+d);
+                    remove.onclick=()=>{dates.delete(d);drawDates();status.textContent="Unsaved changes";};
+                    list.append(box("week-row",el("span",format(d)),remove));
+                }
+            }
+            addDate.onclick=()=>{
+                if(!input.value){input.focus();status.textContent="Choose a date first.";return;}
+                dates.add(input.value);input.value="";drawDates();status.textContent="Unsaved changes";
+            };
+            input.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();addDate.click();}};
+            drawDates();
+            exceptions.body.append(box("off-content",note("These dates override weekly hours."),box("week-times",input,addDate),list,
+                note("Changes apply to new assignments. Contact staff about any existing shifts you cannot attend.")));
+            form.append(grid,box("availability-save",status,submit));
+            form.oninput=()=>{status.textContent="Unsaved changes";};
+            form.onsubmit=async ev=>{
+                ev.preventDefault();
+                if(submit.disabled)return;
+                const weekly=[];
+                for(const {weekday,check,from,to} of rows)if(check.checked){
+                    if(from.value>=to.value){status.textContent="End time must be after start time.";to.focus();return;}
+                    weekly.push({weekday,start_time:from.value,end_time:to.value});
+                }
+                if(input.value)addDate.click();
+                const enabled=[...form.elements].filter(c=>!c.disabled);
+                enabled.forEach(c=>c.disabled=true);
+                status.textContent="Saving…";
+                try{
+                    await api.put("/api/portal/availability",{weekly,dates:[...dates].sort()});
+                    status.textContent="Availability saved.";
+                    window.RoundhouseNotify.success("Availability saved.");
+                }catch(err){status.textContent=err.message;}
+                finally{enabled.forEach(c=>c.disabled=false);}
+            };
+            loading.replaceWith(form);
+        }catch(err){loading.textContent=err.message+" Refresh to retry.";}
+    }
     function render({profile:v,shifts,hours}){
         const name=v.first_name+" "+v.last_name;
         $("rh-user-name").textContent=name;
@@ -95,7 +178,10 @@
                 if(e.description&&page==="shifts")details.append(note(e.description));
             }
         }
-        if(page==="profile"){
+        if(page==="availability"){
+            header("Availability","Set your usual hours and days off in Beirut local time.");
+            availabilityPage();
+        }else if(page==="profile"){
             header("My Profile","Contact a staff member to correct your details or update your skills.");
             const profile=card("Personal details"),skills=card("My skills");
             profile.body.append(box("profile-head",window.RoundhouseUI.avatar(v),box("",el("strong",name),note("Volunteer"))));

@@ -4,6 +4,7 @@ const {requireStaff}=require("../middleware/authMiddleware");
 const events=require("../controllers/eventController");
 router.use(requireStaff);
 router.get("/",events.list);
+router.get("/:eventId/shifts/:shiftId/suggestions",require("../controllers/matchingController").suggestions);
 router.post("/",events.create);
 router.put("/:eventId",events.edit);
 router.post("/:eventId/shifts",events.addShift);

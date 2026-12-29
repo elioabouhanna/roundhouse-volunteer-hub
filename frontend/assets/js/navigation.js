@@ -141,6 +141,7 @@
         {title:"Workspace",items:[
             {label:"Dashboard",path:"/volunteer",icon:"dashboard",enabled:true},
             {label:"My Shifts",path:"/volunteer/shifts",icon:"calendar",enabled:true},
+            {label:"Availability",path:"/volunteer/availability",icon:"clock",enabled:true},
             {label:"My Hours",path:"/volunteer/hours",icon:"clock",enabled:true}
         ]},
         {title:"Communication",items:[

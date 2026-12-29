@@ -104,7 +104,8 @@ async function main(){
   const info=await query("SELECT LOWER(TABLE_NAME) AS t, ENGINE AS engine, AUTO_INCREMENT AS ai FROM information_schema.tables WHERE table_schema=DATABASE()");
   ensure(tables.every(t=>info.some(r=>r.t===t&&r.engine==="InnoDB")),"Expected migrated InnoDB tables.");
   const refs=await query("SELECT LOWER(TABLE_NAME) AS child, LOWER(REFERENCED_TABLE_NAME) AS parent, COLUMN_NAME AS col FROM information_schema.key_column_usage WHERE referenced_table_schema=DATABASE() AND referenced_table_name IS NOT NULL");
-  for(const r of refs)if(tables.includes(r.parent))ensure(tables.includes(r.child)&&["volunteers","skills","events","shifts"].includes(r.parent)&&r.col===keys[r.parent][0],"Unexpected relationship. Review schema first.");
+  const extra={volunteer_availability:{volunteer_id:"volunteers"},volunteer_unavailability:{volunteer_id:"volunteers"},shift_skills:{shift_id:"shifts",skill_id:"skills"}};
+  for(const r of refs)if(tables.includes(r.parent)&&extra[r.child]?.[r.col]!==r.parent)ensure(tables.includes(r.child)&&["volunteers","skills","events","shifts"].includes(r.parent)&&r.col===keys[r.parent][0],"Unexpected relationship. Review schema first.");
   await query("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE");
   await db.beginTransaction();
   const base=await snapshot();
@@ -112,6 +113,12 @@ async function main(){
    const manifest=JSON.parse(fs.readFileSync(file,"utf8"));
    const data=owned(base,manifest);
    if(mode!=="remove"){console.log("Demo already present. No changes.");return;}
+   for(const [table,columns] of Object.entries(extra)){
+    if(!info.some(r=>r.t===table))continue;
+    const links=await query("SELECT * FROM "+table+" FOR UPDATE");
+    for(const link of links)for(const [column,parent] of Object.entries(columns))
+     ensure(!manifest[parent][link[column]],"Saved scheduling preferences reference demo records. Cleanup stopped.");
+   }
    for(const t of [...tables].reverse()){
     if(!data[t].length)continue;
     const cols=keys[t],list=data[t].map(row=>cols.map(k=>row[k]));

@@ -17,3 +17,19 @@
 #portal .notice{border-left:4px solid var(--rh-primary);margin-bottom:20px}
 @media(max-width:920px){#portal .split{grid-template-columns:1fr}}
 @media(max-width:620px){#portal .stats{grid-template-columns:1fr;gap:8px}#portal .metric{display:flex;align-items:center;justify-content:space-between;padding:14px 16px}#portal .metric strong{font-size:20px}#portal article{padding:16px}#portal .rh-input{width:100%}}
+.week-fields,.off-content{border:0;margin:0;min-width:0;padding:18px 22px}
+.week-fields legend{float:left;width:100%;padding:0 0 15px}
+.week-row,.availability-save,.week-times{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.week-row{clear:both;justify-content:space-between;min-height:62px;border-top:1px solid #e7edf1;padding:8px 0}
+.week-row label{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}
+.week-row input[type=checkbox]{accent-color:#0f766e;width:18px;height:18px;margin:0}
+.week-times input{min-width:0}
+.off-content{display:grid;gap:16px}
+.off-dates{max-height:255px;overflow:auto}
+.availability-save{justify-content:flex-end;padding-bottom:24px}
+@media(max-width:600px){
+ .week-fields,.off-content{padding:14px}
+ .week-times{width:100%;gap:5px}
+ #portal .week-times input{flex:1;width:0;padding:6px;font-size:15px}
+ .week-row{min-height:50px}
+}

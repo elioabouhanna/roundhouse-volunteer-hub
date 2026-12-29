@@ -383,8 +383,12 @@ app.get(
 // VOLUNTEER DASHBOARD
 // ======================================================
 
+const matching=require("./controllers/matchingController");
+app.get("/api/portal/availability",requireVolunteer,matching.mine);
+app.put("/api/portal/availability",requireVolunteer,matching.save);
+app.get("/api/availability/:person",requireStaff,matching.staff);
 app.get("/api/portal/me",requireVolunteer,require("./controllers/portalController").me);
-app.get(["/volunteer","/volunteer/shifts","/volunteer/hours","/volunteer/announcements","/volunteer/profile"],
+app.get(["/volunteer","/volunteer/availability","/volunteer/shifts","/volunteer/hours","/volunteer/announcements","/volunteer/profile"],
     requireVolunteer,(req,res)=>sendPageWithCsrf(req,res,"portal.html"));
 
 // API HEALTH CHECK

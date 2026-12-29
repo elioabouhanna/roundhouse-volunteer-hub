@@ -6,7 +6,7 @@ const mysql=require("mysql2/promise");
 const config=require("../config/config");
 const mode=process.argv[2]||"development";
 const expected=fs.readdirSync(path.join(__dirname,"../migrations")).filter(n=>n.endsWith(".js"));
-const tables="volunteers volunteer_accounts staff_users skills volunteer_skills events shifts shift_assignments volunteer_hours announcements sequelizemeta".split(" ");
+const tables="volunteers volunteer_accounts staff_users skills volunteer_skills events shifts shift_assignments volunteer_hours announcements volunteer_availability volunteer_unavailability shift_skills sequelizemeta".split(" ");
 function check(label,ok){
     console.log(ok?"PASS":"CHECK",label);
     if(!ok)process.exitCode=1;
@@ -31,6 +31,8 @@ async function main(){
             check(table+" unique "+keys,indexes.some(i=>i.t===table&&i.fields===keys));
         }
         const checks={
+            "Weekly windows valid":"SELECT 1 FROM volunteer_availability WHERE weekday NOT BETWEEN 1 AND 7 OR start_time>=end_time",
+            "Shift skills linked":"SELECT 1 FROM shift_skills x LEFT JOIN shifts s USING(shift_id) LEFT JOIN skills k USING(skill_id) WHERE s.shift_id IS NULL OR k.skill_id IS NULL",
             "Capacity respected":"SELECT 1 FROM shifts s JOIN shift_assignments a USING(shift_id) GROUP BY s.shift_id,s.capacity HAVING COUNT(*)>s.capacity",
             "Daily time totals valid":"SELECT 1 FROM volunteer_hours GROUP BY volunteer_id,hours_date HAVING SUM(hours)>24 OR MIN(hours)<=0",
             "No duplicate time entries":"SELECT 1 FROM volunteer_hours GROUP BY volunteer_id,hours_date,shift_id HAVING COUNT(*)>1",

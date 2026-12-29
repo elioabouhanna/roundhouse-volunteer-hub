@@ -141,6 +141,11 @@
             meter.value=n;
             meter.setAttribute("aria-label","Shift occupancy");
             card.append(line,meter);
+            if(s.targetSkills?.length){
+                const tags=el("div","shift-tags");
+                for(const skill of s.targetSkills)tags.append(el("span","rh-badge rh-badge-primary",skill.skill_name));
+                card.append(tags);
+            }
             if(!n) card.append(el("span","rh-text-secondary","No volunteers assigned."));
             for(const a of s.assignments) {
                 const row=el("div","line roster"), v=a.volunteer;
@@ -250,40 +255,79 @@
             history.replaceState(null,"","/events?id="+current);
         });
     }
-    function shiftForm(e,s){
+    async function shiftForm(e,s){
         open(s?"Edit shift":"Add shift");
         form.append(el("p","",e.title+" · "+format(e)));
         field("Start","start_time","time",s?.start_time.slice(0,5));
         field("End (same day)","end_time","time",s?.end_time.slice(0,5));
         field("Volunteer capacity","capacity","number",s?.capacity||1).min=Math.max(1,s?.assignments.length||0);
-        save(s?"Save shift":"Add shift",data=>{
-            data.capacity=Number(data.capacity);
-            return s?api.put(shifts(e)+"/"+s.shift_id,data):api.post(shifts(e),data);
-        });
+        const section=el("fieldset","target-skills"),caption=el("legend","","Skills needed");
+        section.append(caption,el("p","","Optional. Matching skills improve the score. Staff can still select a partial match."));
+        const options=el("div","skill-options","Loading skills…");
+        section.append(options);form.append(section);
+        try{
+            const {data}=await api.get("/api/skills");
+            if(!dialog.open||!form.contains(section))return;
+            options.textContent=data.length?"":"Create a skill in Skills to add it here.";
+            for(const skill of data){
+                const label=el("label"),input=el("input");
+                input.type="checkbox";input.value=skill.skill_id;
+                input.checked=!!s?.targetSkills?.some(t=>t.skill_id===skill.skill_id);
+                label.append(input,document.createTextNode(skill.skill_name));options.append(label);
+            }
+            save(s?"Save shift":"Add shift",data=>{
+                data.capacity=Number(data.capacity);
+                data.skill_ids=[...options.querySelectorAll("input:checked")].map(i=>Number(i.value));
+                return s?api.put(shifts(e)+"/"+s.shift_id,data):api.post(shifts(e),data);
+            });
+        }catch(err){options.textContent=err.message+" Reopen to retry.";}
     }
     async function assign(e,s){
         open("Assign volunteer");
-        const loading=el("p","","Loading active volunteers…");
-        form.append(loading);
-        try {
-            const {data}=await api.get("/api/volunteers");
+        const heading=el("p","",e.title+" · "+format(e)+" · "+times(s));
+        const loading=el("p","","Checking availability and skills…");
+        form.append(heading,loading);
+        try{
+            const {data:{targets,people}}=await api.get(shifts(e)+"/"+s.shift_id+"/suggestions");
             if(!dialog.open||!form.contains(loading))return;
-            const available=data.filter(v=>v.status==="active"&&!s.assignments.some(a=>a.volunteer_id===v.volunteer_id));
-            if(!available.length){loading.textContent="No other active volunteers available.";return;}
-            loading.textContent=e.title+" · "+format(e)+" · "+times(s);
-            const host=el("div");
-            form.append(host);
-            const conflicts=new Set(events.filter(x=>x.status!=="cancelled"&&x.event_date===e.event_date)
-                .flatMap(x=>x.shifts).filter(t=>t.start_time<s.end_time&&s.start_time<t.end_time)
-                .flatMap(t=>t.assignments.map(a=>a.volunteer_id)));
-            let selected;
-            RoundhouseUI.picker(host,available,id=>{
-                selected=id;
-                form.querySelector("[type=submit]").disabled=!id;
-            },v=>conflicts.has(v.volunteer_id));
-            save("Assign",()=>api.post(roster(e,s),{volunteer_id:selected}));
-            form.querySelector("[type=submit]").disabled=true;
-        } catch(err) {loading.textContent=err.message;}
+            loading.remove();
+            if(!people.length){form.append(el("p","","No eligible volunteers. Check the roster and availability."));return;}
+            const summary=el("details","score-info");
+            summary.append(el("summary","","How scores work"),el("p","",
+                "Skills 50 · Shared availability 20 · Experience 20 · Lighter workload 10. Without target skills the other factors scale to 100. Experience counts up to three completed shifts with recorded time and a matching skill, or any completed shift if no skills are set. Workload counts assignments over seven days ending on the shift date. Unknown availability earns no time points. Check with the volunteer before assigning."));
+            form.append(el("strong","",targets.length?"Skills needed · "+targets.join(", "):"No skills specified"),summary);
+            const search=field("Search eligible volunteers","filter","search","",false);
+            search.placeholder="Name, email or skill";
+            const count=el("p","match-count"),choices=el("div","match-list");
+            const choice=el("p","match-selection","Select a volunteer below.");
+            choice.setAttribute("role","status");
+            form.append(count,choices,choice);
+            let selected=null;
+            save("Assign",()=>api.post(roster(e,s),{volunteer_id:selected.volunteer_id}));
+            const submit=form.querySelector("[type=submit]");
+            function draw(){
+                selected=null;submit.disabled=true;choice.textContent="Choose a volunteer to continue.";
+                const term=search.value.toLowerCase().trim();
+                const rows=people.filter(p=>[p.name,p.email,...p.skills].some(v=>v.toLowerCase().includes(term)));
+                count.textContent=rows.length?rows.length+" eligible · Highest score first":"No matches. Try a different name or skill.";
+                choices.replaceChildren();choices.scrollTop=0;
+                for(const p of rows){
+                    const row=btn("",()=>{
+                        selected=p;submit.disabled=false;
+                        for(const b of choices.children)b.setAttribute("aria-pressed",String(b===row));
+                        choice.textContent=p.name+(p.state==="Unknown"?" · Confirm availability with them.":" · Available for this shift");
+                    });
+                    row.className="match-row";row.setAttribute("aria-pressed","false");
+                    const title=el("span","match-title");
+                    title.append(el("strong","",p.name),el("strong","score",p.score+"/100"));
+                    row.append(title,el("small","",p.email),el("span",p.state==="Available"?"known":"",p.state==="Unknown"?"Availability unknown":"Available"));
+                    if(targets.length)row.append(el("span","","Skills "+p.matched.length+"/"+targets.length+(p.matched.length?" · "+p.matched.join(", "):"")));
+                    row.append(el("small","",p.experience+" relevant past shifts · "+p.load+" shifts in 7 days"));
+                    choices.append(row);
+                }
+            }
+            search.addEventListener("input",draw);draw();
+        }catch(err){if(form.contains(heading))heading.textContent=err.message;loading.remove();}
     }
     $("create").onclick=()=>eventForm();
     $("search").oninput=()=>{dayFilter="";render();};

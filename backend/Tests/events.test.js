@@ -11,6 +11,8 @@ async function call(method,body={},params={eventId:"1",shiftId:"1"}) {
 }
 function mock(t,options={}) {
     t.mock.method(db.VolunteerHour,"findOne",async()=>options.linked||null);
+    t.mock.method(db.WeeklyWindow,"findAll",async()=>[]);
+    t.mock.method(db.DayOff,"findAll",async()=>options.days||[]);
     const transaction={LOCK:{UPDATE:"UPDATE"}};
     const obj=source=>({...source,update:async()=>{},getShifts:async()=>[shift]});
     t.mock.method(db.sequelize,"transaction",async (config,fn)=>fn(transaction));
@@ -59,4 +61,10 @@ test("Recorded hours protect the roster, time and event date",async t=>{
     assert.equal((await call("edit",{...event,status:"cancelled"})).code,409);
     assert.equal((await call("editShift",{...shift,start_time:"07:30"})).code,409);
     assert.equal((await call("edit",{...event,event_date:"2027-03-02"})).code,409);
+});
+test("A day off blocks a direct assignment before insert",async t=>{
+    mock(t,{days:[{off_date:event.event_date}]});
+    const result=await call("assign",{volunteer_id:1});
+    assert.equal(result.code,409);
+    assert.equal(db.ShiftAssignment.create.mock.callCount(),0);
 });
