@@ -1,0 +1,46 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict");
+const db=require("../models"),{issue,scan,transition}=require("../controllers/attendance");
+const event={status:"upcoming",event_date:"2027-01-15"};
+const shift={event_id:2,start_time:"09:00:00",end_time:"12:00:00"};
+const start=Date.parse("2027-01-15T07:00:00Z"),end=start+10800000;
+test("Beirut attendance boundaries and closed events",()=>{
+ assert.throws(()=>transition(event,shift,{},start-900001));
+ assert.equal(transition(event,shift,{},start-900000),"in");
+ assert.throws(()=>transition(event,shift,{},end));
+ assert.equal(transition(event,shift,{arrival_ms:start},end+7200000),"out");
+ assert.throws(()=>transition(event,shift,{arrival_ms:start},end+7200001));
+ for(const status of ["cancelled","completed"])assert.throws(()=>transition({...event,status},shift,{},start));
+});
+test("QR round trip, session ownership, expiry, shift binding and single confirmation",async t=>{
+ let now=start;
+ t.mock.method(Date,"now",()=>now);
+ const row={assignment_id:13,async update(values){Object.assign(this,values);}};
+ t.mock.method(db.ShiftAssignment,"findOne",async({where})=>where.volunteer_id===8&&where.shift_id===3?row:null);
+ t.mock.method(db.Shift,"findByPk",async()=>shift);
+ t.mock.method(db.Event,"findByPk",async()=>event);
+ t.mock.method(db.Volunteer,"findByPk",async()=>({first_name:"Demo",last_name:"User",status:"active"}));
+ t.mock.method(db.sequelize,"transaction",async fn=>fn({LOCK:{UPDATE:true},afterCommit:cb=>cb()}));
+ const call=(fn,body={},id=3,volunteerId=8)=>fn({params:{id},session:{volunteerId},body},
+  {set(){},status(){return this;},json:x=>x});
+ assert.equal((await call(issue,{volunteer_id:8},3,7)).success,false);
+ const pass=async()=>(await call(issue)).data;
+ let {code,image}=await pass();
+ const {PNG}=require(require.resolve("pngjs",{paths:[require.resolve("qrcode")]}));
+ const png=PNG.sync.read(Buffer.from(image.split(",")[1],"base64"));
+ assert.equal(require("jsqr")(new Uint8ClampedArray(png.data),png.width,png.height).data,code);
+ assert.equal((await call(scan,{code,action:"in"},4)).success,false);
+ now+=300001;
+ assert.equal((await call(scan,{code,action:"in"})).success,false);
+ code=(await pass()).code;
+ assert.equal((await call(scan,{code,action:"preview"})).data.name,"Demo User");
+ assert.equal(row.arrival_ms,undefined);
+ assert.equal((await call(scan,{code,action:"out"})).success,false);
+ assert.equal((await call(scan,{code,action:"in"})).success,true);
+ assert.equal((await call(scan,{code,action:"in"})).success,false);
+ now+=3600000;
+ code=(await pass()).code;
+ assert.equal((await call(scan,{code,action:"out"})).success,true);
+ assert.equal(row.departure_ms-row.arrival_ms,3600000);
+ assert.equal((await call(issue)).success,false);
+});

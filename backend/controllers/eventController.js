@@ -45,8 +45,8 @@ function endpoint(fn,created=false) {
 }
 
 exports.list=endpoint(async()=>Event.findAll({
-    include:[{model:Shift,as:"shifts",include:[{model:require("../models").Skill,as:"targetSkills",attributes:["skill_id","skill_name"],through:{attributes:[]}},{
-        model:ShiftAssignment,as:"assignments",attributes:["volunteer_id","assignment_id"],
+    include:[{model:Shift,as:"shifts",include:[{model:VolunteerHour,as:"hours",separate:true,attributes:["shift_id","volunteer_id","hours"]},{model:require("../models").Skill,as:"targetSkills",attributes:["skill_id","skill_name"],through:{attributes:[]}},{
+        model:ShiftAssignment,as:"assignments",attributes:["volunteer_id","assignment_id","arrival_ms","departure_ms"],
         include:[{model:Volunteer,as:"volunteer",attributes:["volunteer_id","first_name","last_name","status"]}]
     }]}],
     order:[["event_date","ASC"],["event_id","ASC"],[{model:Shift,as:"shifts"},"start_time","ASC"]]
@@ -56,7 +56,8 @@ exports.create=endpoint(req=>Event.create(eventData(req.body||{})),true);
 // Serialize changes to a single event. Lock volunteers in ID order so concurrent
 // bookings in different events cannot both claim the same person and time.
 function mutate(fn,created=false) {
-    return endpoint(req=>sequelize.transaction({isolationLevel:Transaction.ISOLATION_LEVELS.READ_COMMITTED},async transaction=>{
+    return endpoint(async req=>{
+        const result=await sequelize.transaction({isolationLevel:Transaction.ISOLATION_LEVELS.READ_COMMITTED},async transaction=>{
         const lock={transaction,lock:transaction.LOCK.UPDATE};
         const event=await Event.findByPk(id(req.params.eventId),lock);
         check(event,"Event not found.",404);
@@ -66,7 +67,9 @@ function mutate(fn,created=false) {
             check(shift,"Shift not found for this event.",404);
         }
         return fn({req,event,shift,lock,transaction,body:req.body||{}});
-    }),created);
+        });
+        return typeof result==="function"?result():result;
+    },created);
 }
 async function verifySchedule(ids,lock) {
     if(!ids.length) return;
@@ -87,8 +90,33 @@ async function verifySchedule(ids,lock) {
 async function assigned(where,transaction) {
     return (await ShiftAssignment.findAll({where,transaction,attributes:["volunteer_id"]})).map(a=>a.volunteer_id);
 }
+// Capture recipients within the transaction. Send only after a successful commit.
+function notice(record,event,kind,rows){
+    return async()=>{
+        const counts={};
+        const queue=rows.slice();
+        async function worker(){
+            while(queue.length){
+                const {shift,volunteer}=queue.shift();
+                const status=await require("../utils/shiftEmail").deliver(event,shift,volunteer,process.env,null,kind);
+                counts[status]=(counts[status]||0)+1;
+            }
+        }
+        await Promise.all(Array.from({length:Math.min(3,queue.length)},worker));
+        return {...(record.toJSON?.()||record),mail:counts};
+    };
+}
+async function rosterNotice(record,event,kind,transaction,shift){
+    const rows=await ShiftAssignment.findAll({transaction,include:[
+        {model:Shift,as:"shift",required:true,where:{event_id:event.event_id,...(shift?{shift_id:shift.shift_id}:{})}},
+        {model:Volunteer,as:"volunteer",attributes:["email","first_name"]}
+    ]});
+    return notice(record,event,kind,rows);
+}
 exports.edit=mutate(async ({event,body,lock,transaction})=>{
     const changes=eventData(body);
+    const cancelled=event.status!=="cancelled"&&changes.status==="cancelled";
+    const changed=changes.status==="upcoming"&&Object.keys(changes).some(k=>changes[k]!==event[k]);
     const recheck=changes.status!=="cancelled" &&
         (changes.event_date!==event.event_date || event.status==="cancelled" ||
         (event.status==="completed" && changes.status==="upcoming"));
@@ -102,6 +130,7 @@ exports.edit=mutate(async ({event,body,lock,transaction})=>{
         const ids=await assigned({shift_id:{[Op.in]:shifts.map(s=>s.shift_id)}},transaction);
         await verifySchedule([...new Set(ids)],lock);
     }
+    if(cancelled||changed)return rosterNotice(event,event,cancelled?"cancelled":"updated",transaction);
     return event;
 });
 function ensureOpen(event) {
@@ -123,6 +152,7 @@ exports.editShift=mutate(async ({event,shift,body,lock,transaction})=>{
     await matching.setSkills(shift.shift_id,body.skill_ids,transaction);
     await shift.update(changes,{transaction});
     if(moved) await verifySchedule(ids,lock);
+    if(moved)return rosterNotice(shift,event,"updated",transaction,shift);
     return shift;
 });
 exports.assign=mutate(async ({event,shift,body,lock,transaction})=>{
@@ -136,7 +166,7 @@ exports.assign=mutate(async ({event,shift,body,lock,transaction})=>{
     await matching.checkAvailability(volunteer_id,event.event_date,shift,transaction);
     const row=await ShiftAssignment.create({shift_id:shift.shift_id,volunteer_id},{transaction});
     await verifySchedule([volunteer_id],lock);
-    return row;
+    return notice(row,event,"assigned",[{shift,volunteer}]);
 },true);
 exports.remove=mutate(async ({event,shift,req,transaction})=>{
     check(event.status!=="completed","Completed rosters are read-only.",409);
@@ -145,10 +175,13 @@ exports.remove=mutate(async ({event,shift,req,transaction})=>{
         shift_id:shift.shift_id,volunteer_id:id(req.params.volunteerId)
     },transaction});
     check(count,"Assignment not found.",404);
-    return {removed:true};
+    const volunteer=await Volunteer.findByPk(id(req.params.volunteerId),{transaction});
+    return notice({removed:true},event,"removed",[{shift,volunteer}]);
 });
 
 async function protectHours(where,transaction){
+    const present=await ShiftAssignment.findAll({where:{...where,arrival_ms:{[Op.ne]:null}},attributes:["assignment_id"],limit:1,transaction});
+    check(!present.length,"This assignment has attendance records. Its time, date and roster are protected.",409);
     const linked=await VolunteerHour.findOne({where,transaction});
     check(!linked,"Recorded hours are linked to this shift. Review them in Volunteer Hours first.",409);
 }

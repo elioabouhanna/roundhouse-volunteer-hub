@@ -6,7 +6,7 @@ const mysql=require("mysql2/promise");
 const config=require("../config/config");
 const mode=process.argv[2]||"development";
 const expected=fs.readdirSync(path.join(__dirname,"../migrations")).filter(n=>n.endsWith(".js"));
-const tables="volunteers volunteer_accounts staff_users skills volunteer_skills events shifts shift_assignments volunteer_hours announcements volunteer_availability volunteer_unavailability shift_skills sequelizemeta".split(" ");
+const tables="volunteers volunteer_accounts staff_users skills volunteer_skills events shifts shift_assignments volunteer_hours announcements volunteer_availability volunteer_unavailability shift_skills calendar_links event_reviews sequelizemeta".split(" ");
 function check(label,ok){
     console.log(ok?"PASS":"CHECK",label);
     if(!ok)process.exitCode=1;
@@ -21,6 +21,7 @@ async function main(){
         const read=async sql=>(await db.query(sql))[0];
         const names=(await read("SELECT LOWER(TABLE_NAME) AS t FROM information_schema.tables WHERE table_schema=DATABASE()")).map(r=>r.t);
         for(const t of tables)check(t,names.includes(t));
+        check("Attendance columns",(await read("SHOW COLUMNS FROM shift_assignments")).filter(r=>["arrival_ms","departure_ms"].includes(r.Field)).length===2);
         if(process.exitCode)return;
         const applied=(await read("SELECT name FROM SequelizeMeta")).map(r=>r.name);
         for(const file of expected)check(file,applied.includes(file));

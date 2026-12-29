@@ -283,3 +283,12 @@ a.quick-action:hover {
     }
 }
 #latest-posts article{overflow-wrap:anywhere;padding:14px 0} #latest-posts article+article{border-top:1px solid var(--rh-border)} #latest-posts a:hover{color:var(--rh-primary)}
+
+.feedback-overview{margin-top:22px;padding:24px}
+.feedback-overview p,.feedback-overview small{color:#516475}
+.feedback-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:28px;margin:18px 0}
+.feedback-bar{display:grid;grid-template-columns:72px 1fr auto;align-items:center;gap:12px;margin-top:9px;font-size:14px}
+.feedback-bar progress{width:100%;height:12px;accent-color:#10766e}
+.feedback-bar .Negative{accent-color:#bf4d4d}
+.feedback-bar .Mixed{accent-color:#bc780b}
+.feedback-bar .Unclear{accent-color:#758398}

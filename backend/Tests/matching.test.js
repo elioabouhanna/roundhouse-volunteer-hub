@@ -89,3 +89,14 @@ test("Migration unwinds only newly created tables on partial DDL failure",async(
  dropTable:async name=>deleted.push(name)},db.Sequelize));
  assert.deepEqual(deleted,["volunteer_unavailability","volunteer_availability"]);
 });
+test("Shortlist binds dates and skills before MySQL execution",async t=>{
+ const s=db.sequelize,queries=[];
+ t.mock.method(db.Shift,"findOne",async()=>({...shift,capacity:7,event:{event_date:date,status:"upcoming"},targetSkills:[target]}));
+ t.mock.method(db.Volunteer,"findAll",async()=>[]);
+ t.mock.method(s.connectionManager,"getConnection",async()=>({}));
+ t.mock.method(s.connectionManager,"releaseConnection",async()=>{});
+ t.mock.method(s.dialect.Query.prototype,"run",async sql=>{queries.push(sql);return [];});
+ assert.equal((await run(matching.suggestions)).code,200);
+ assert.equal(queries.length,2);
+ assert.ok(queries.every(sql=>sql.includes(date)&&!/:date|:ids/.test(sql)));
+});

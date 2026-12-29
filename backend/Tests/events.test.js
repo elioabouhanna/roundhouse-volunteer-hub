@@ -68,3 +68,16 @@ test("A day off blocks a direct assignment before insert",async t=>{
     assert.equal(result.code,409);
     assert.equal(db.ShiftAssignment.create.mock.callCount(),0);
 });
+test("Transport failure after commit leaves the assignment successful",async t=>{
+ mock(t);
+ let committed=false;
+ t.mock.method(db.sequelize,"transaction",async(_,fn)=>{
+  const result=await fn({LOCK:{UPDATE:"UPDATE"}});
+  committed=true;
+  return result;
+ });
+ t.mock.method(require("../utils/shiftEmail"),"deliver",async()=>{assert.ok(committed);return "failed";});
+ const result=await call("assign",{volunteer_id:1});
+ assert.equal(result.code,201);
+ assert.equal(result.body.data.mail.failed,1);
+});

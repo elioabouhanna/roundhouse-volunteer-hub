@@ -40,6 +40,8 @@ module.exports = (sequelize, DataTypes) => {
             allowNull: false
         },
 
+        arrival_ms: DataTypes.BIGINT,
+        departure_ms: DataTypes.BIGINT,
         assigned_at: {
             type: DataTypes.DATE,
             allowNull: false,

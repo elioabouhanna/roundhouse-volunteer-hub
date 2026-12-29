@@ -186,6 +186,7 @@ app.use(session({
 // ======================================================
 
 app.use(requireCsrf);
+app.use("/vendor/leaflet",express.static(path.join(__dirname,"node_modules/leaflet/dist"),{index:false}));
 app.use("/api/announcements",require("./routes/announcementRoutes"));
 for(const page of ["announcements","account"]){
     app.get("/"+page,requireStaff,(req,res)=>sendPageWithCsrf(req,res,page+".html"));
@@ -383,6 +384,17 @@ app.get(
 // VOLUNTEER DASHBOARD
 // ======================================================
 
+const calendar=require("./utils/calendar");
+const attendance=require("./controllers/attendance");
+app.get("/vendor/jsqr.js",requireStaff,(req,res)=>res.sendFile(require.resolve("jsqr")));
+app.post("/api/portal/pass/:id",requireVolunteer,attendance.issue);
+app.post("/api/attendance/:id",requireStaff,attendance.scan);
+const reviews=require("./controllers/reviews");
+app.get("/api/review-summary",requireStaff,reviews.summary);
+app.get("/api/portal/reviews",requireVolunteer,reviews.mine);
+app.put("/api/portal/reviews/:id",requireVolunteer,reviews.save);
+app.get("/api/events/:id/reviews",requireStaff,reviews.staff);
+calendar.mount(app,requireVolunteer);
 const matching=require("./controllers/matchingController");
 app.get("/api/portal/availability",requireVolunteer,matching.mine);
 app.put("/api/portal/availability",requireVolunteer,matching.save);
@@ -412,6 +424,7 @@ app.get("/api/health", (req, res) => {
 
 module.exports = app;
 if (require.main === module) app.listen(PORT, () => {
+    calendar.tick();setInterval(calendar.tick,60000).unref();
 
     console.log(
         `Roundhouse Volunteer Hub running on http://localhost:${PORT}`

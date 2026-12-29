@@ -18,7 +18,12 @@
     "express": "^5.2.1",
     "express-rate-limit": "^8.7.5",
     "express-session": "^1.19.0",
+    "jsqr": "^1.4.0",
+    "leaflet": "^1.9.4",
+    "moment-timezone": "^0.6.6",
     "mysql2": "^3.24.5",
+    "nodemailer": "^11.4.1",
+    "qrcode": "^1.5.4",
     "sequelize": "^6.37.8"
   },
   "devDependencies": {

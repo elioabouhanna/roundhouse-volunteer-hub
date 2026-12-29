@@ -22,7 +22,13 @@ exports.me=async(req,res)=>{
             VolunteerHour.findAll({where,attributes:["shift_id","hours_date","hours"],include:[shift()],
                 order:[["hours_date","DESC"],["hours_id","DESC"]]})
         ]);
-        return res.json({success:true,data:{profile,shifts:assignments.map(a=>a.shift).filter(s=>s?.event),hours}});
+        return res.json({success:true,data:{profile,shifts:assignments.map(a=>a.shift).filter(s=>s?.event).map(s=>{
+            if(s.event.status!=="upcoming")return s;
+            try{
+                const {calendar,ics}=require("../utils/shiftEmail").message(s.event,s,{});
+                return {...(s.toJSON?.()||s),calendar,ics};
+            }catch{return s;}
+        }),hours}});
     }catch{
         return res.status(500).json({success:false,message:"Could not load your records. Please try again."});
     }

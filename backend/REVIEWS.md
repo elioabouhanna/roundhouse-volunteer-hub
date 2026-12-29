@@ -1,0 +1,8 @@
+# Event reviews
+Use Node 24. Run the development migration before restarting. My Shifts lists each completed event with positive recorded hours on a shift assigned to the signed-in volunteer. Manual hours do not qualify. The database enforces one editable review per event and volunteer. Staff see comments without names in Events & Shifts under View reviews. The database retains the volunteer ID. Reviews remain visible to staff if hours are corrected later.
+
+The local English classifier trains at startup on a small set of original examples in utils/sentiment.js. It uses multinomial naive Bayes with equal priors, add-one smoothing, a weak-feature filter, and a short negation rule. It compares the sum of word log likelihood ratios against a threshold. Weak evidence yields Unclear. Star ratings are separate. It can miss slang, sarcasm, mixed opinions and other languages. No real-world accuracy estimate is available. Treat labels as suggestions. No external AI service receives comments.
+
+For a demo, use two completed events with recorded hours. Compare “The team was friendly and helpful” and “The directions were confusing and the staff were rude”. Edit one rating and check that the count stays the same.
+
+Version 12.1 splits English comments into clauses and combines naive Bayes predictions with rules for improvement requests. Mixed indicates both praise and criticism. Staff views recalculate labels on read, so older stored predictions may differ. The dashboard computes counts across all reviews without sending comments to the dashboard. This approach scans all comments and is intended for small datasets.

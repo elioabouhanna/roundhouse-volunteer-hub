@@ -104,7 +104,7 @@ async function main(){
   const info=await query("SELECT LOWER(TABLE_NAME) AS t, ENGINE AS engine, AUTO_INCREMENT AS ai FROM information_schema.tables WHERE table_schema=DATABASE()");
   ensure(tables.every(t=>info.some(r=>r.t===t&&r.engine==="InnoDB")),"Expected migrated InnoDB tables.");
   const refs=await query("SELECT LOWER(TABLE_NAME) AS child, LOWER(REFERENCED_TABLE_NAME) AS parent, COLUMN_NAME AS col FROM information_schema.key_column_usage WHERE referenced_table_schema=DATABASE() AND referenced_table_name IS NOT NULL");
-  const extra={volunteer_availability:{volunteer_id:"volunteers"},volunteer_unavailability:{volunteer_id:"volunteers"},shift_skills:{shift_id:"shifts",skill_id:"skills"}};
+  const extra={calendar_links:{volunteer_id:"volunteers"},volunteer_availability:{volunteer_id:"volunteers"},volunteer_unavailability:{volunteer_id:"volunteers"},shift_skills:{shift_id:"shifts",skill_id:"skills"}};
   for(const r of refs)if(tables.includes(r.parent)&&extra[r.child]?.[r.col]!==r.parent)ensure(tables.includes(r.child)&&["volunteers","skills","events","shifts"].includes(r.parent)&&r.col===keys[r.parent][0],"Unexpected relationship. Review schema first.");
   await query("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE");
   await db.beginTransaction();

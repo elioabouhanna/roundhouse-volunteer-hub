@@ -436,3 +436,29 @@ window.RoundhouseAPI.get("/api/hours").then(({data,today})=>{
     const month=data.filter(r=>r.hours_date.startsWith(today.slice(0,7)));
     document.getElementById("month-hours").textContent=month.reduce((n,r)=>n+Math.round(r.hours*100),0)/100+" h this month";
 }).catch(()=>{});
+
+;(()=>{
+ const item=(tag,text="",cls="")=>{
+  const node=document.createElement(tag);node.textContent=text;node.className=cls;return node;
+ };
+ const section=item("section","","rh-card rh-card-body feedback-overview");
+ section.append(item("h2","Event reviews","rh-card-title"));
+ document.querySelector("main").append(section);
+ window.RoundhouseAPI.get("/api/review-summary").then(({data})=>{
+  if(!data.total){section.append(item("p","Ratings and feedback will appear here after the first review."));return;}
+  section.append(item("p",data.average+" / 5  ·  "+data.total+(data.total===1?" review":" reviews")+" across all events"));
+  const grid=item("div","","feedback-grid");
+  function chart(title,entries){
+   const group=item("div");group.append(item("strong",title));
+   for(const [label,count] of entries){
+    const row=item("div","","feedback-bar"),bar=item("progress","",label);
+    bar.max=data.total;bar.value=count;bar.setAttribute("aria-label",label);
+    row.append(item("span",label),bar,item("strong",String(count)));group.append(row);
+   }
+   grid.append(group);
+  }
+  chart("Star ratings",data.ratings.map((count,i)=>[(i+1)+" ★",count]).reverse());
+  chart("Estimated sentiment",Object.entries(data.tones));
+  section.append(grid,item("small","English comments only for tone estimates. Open a completed event to read its reviews."));
+ }).catch(()=>section.append(item("p","Review summary unavailable.")));
+})();

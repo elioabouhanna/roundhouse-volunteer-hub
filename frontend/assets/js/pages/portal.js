@@ -29,6 +29,71 @@
         const body=box("");
         return {view:box("rh-card",heading,body),body};
     }
+    async function reviewPanel(){
+        const panel=card("Event reviews");
+        panel.view.classList.add("review-panel");
+        root.append(panel.view);
+        panel.body.append(note("Loading reviews…"));
+        try{
+            const {data}=await api.get("/api/portal/reviews");
+            panel.body.replaceChildren();
+            if(!data.length)add(panel.body,note("Once staff mark an event completed and record your shift hours, you can review it here."));
+            const pending=data.filter(x=>!x.rating).length;
+            if(data.length)panel.body.append(el("div",pending+" awaiting feedback · "+(data.length-pending)+" submitted","review-count"));
+            for(const entry of data.sort((a,b)=>Boolean(a.rating)-Boolean(b.rating))){
+                const row=el("article");
+                panel.body.append(row);
+                function draw(saved=false){
+                    const section=el("details"),summary=el("summary",entry.title+" · "+format(entry.event_date)),editor=el("form");
+                    summary.append(el("span",entry.rating?entry.rating+"/5 · Edit review":"Write a review"));
+                    row.classList.toggle("submitted",Boolean(entry.rating));
+                    const rating=el("fieldset","","review-stars"),feedback=el("textarea","","rh-input");
+                    rating.append(el("legend","Overall rating"));
+                    const output=el("span","","star-value");
+                    function paint(n){
+                        output.textContent=n?n+" / 5":"Choose a rating";
+                        [...rating.querySelectorAll("label")].forEach((label,i)=>label.classList.toggle("lit",i<n));
+                    }
+                    for(let i=1;i<=5;i++){
+                        const star=el("label"),radio=el("input");
+                        radio.type="radio";radio.name="score";radio.value=i;radio.required=true;
+                        radio.checked=Number(entry.rating)===i;
+                        radio.setAttribute("aria-label",i+" out of 5");
+                        radio.onchange=()=>paint(i);
+                        star.append(radio,el("span","★"));rating.append(star);
+                    }
+                    rating.append(output);paint(Number(entry.rating));
+                    editor.append(rating);
+                    feedback.required=true;
+                    feedback.rows=4;feedback.maxLength=1000;feedback.value=entry.feedback||"";
+                    feedback.placeholder="What went well? What could we improve?";
+                    const submit=el("button",entry.rating?"Save changes":"Submit review","rh-btn rh-btn-primary");
+                    const status=note("");
+                    status.setAttribute("role","status");
+                    for(const [title,input] of [["Your feedback",feedback]]){
+                        const label=el("label",title);label.append(input);editor.append(label);
+                    }
+                    editor.append(note("Staff can read your comment. A local model estimates its tone in English. Please leave out personal details."),submit,status);
+                    editor.onsubmit=async event=>{
+                        event.preventDefault();
+                        if(!feedback.value.trim()){status.textContent="Please enter a comment.";return;}
+                        submit.disabled=true;status.textContent="Saving…";
+                        try{
+                            const response=await api.put("/api/portal/reviews/"+entry.event_id,{rating:Number(editor.elements.score.value),feedback:feedback.value});
+                            Object.assign(entry,response.data);draw(true);
+                            const left=data.filter(x=>!x.rating).length;
+                            panel.body.querySelector(".review-count").textContent=left+" awaiting feedback · "+(data.length-left)+" submitted";
+                            panel.body.append(row);row.querySelector("summary").focus();
+                        }catch(error){status.textContent=error.message||"Could not save review.";submit.disabled=false;}
+                    };
+                    section.append(summary,editor);
+                    row.replaceChildren(section);
+                    if(saved){row.append(note("Review saved. Thank you!"));summary.focus();}
+                }
+                draw();
+            }
+        }catch{panel.body.replaceChildren(note("Could not load reviews. Refresh to try again."));}
+    }
     function add(body,...nodes){
         const row=el("article");
         row.append(...nodes);
@@ -153,7 +218,7 @@
             loading.replaceWith(form);
         }catch(err){loading.textContent=err.message+" Refresh to retry.";}
     }
-    function render({profile:v,shifts,hours}){
+    function render({profile:v,shifts,hours},calendar){
         const name=v.first_name+" "+v.last_name;
         $("rh-user-name").textContent=name;
         $("rh-user-avatar").textContent=(v.first_name[0]+v.last_name[0]).toUpperCase();
@@ -173,7 +238,41 @@
                 const date=new Date(e.event_date+"T12:00:00Z");
                 const tile=box("date-tile",el("span",date.toLocaleDateString("en-GB",{month:"short",timeZone:zone})),el("strong",e.event_date.slice(-2)));
                 const details=box("shift-details",box("line",el("strong",e.title),el("span",state,"rh-badge rh-badge-"+color)),
-                    el("span",format(e.event_date)+" · "+time(s)),note(e.location||"Location pending"));
+                    el("span",format(e.event_date)+" · "+time(s)),note(e.location?.split(" | GPS: ")[0]||"Location pending"));
+                if(["Upcoming","In progress"].includes(state)){
+                    const actions=box("shift-links");
+                    function action(title,url,file){
+                        const a=el("a",title,"rh-btn rh-btn-secondary rh-btn-sm");
+                        a.href=url;
+                        if(file)a.download=file;
+                        else {a.target="_blank";a.rel="noopener noreferrer";}
+                        actions.append(a);
+                    }
+                    if(e.location)action("Directions","https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(e.location.split(" | GPS: ").pop()));
+                    if(!calendar.connected&&s.calendar?.startsWith("https://calendar.google.com/"))action("Add to Google Calendar",s.calendar);
+                    if(calendar.connected)actions.append(note(calendar.problem?"Check calendar in My Profile":"Calendar sync enabled"));
+                    if(actions.childElementCount)details.append(actions);
+                }
+                if(page==="shifts"&&e.status==="upcoming"){
+                    const pass=el("button","Show attendance QR","rh-btn rh-btn-secondary rh-btn-sm");
+                    pass.type="button";
+                    const area=box("pass-area");
+                    pass.onclick=async()=>{
+                        pass.disabled=true;
+                        area.replaceChildren(note("Preparing pass…"));
+                        try{
+                            const {data}=await api.post("/api/portal/pass/"+s.shift_id,{});
+                            const image=el("img");image.src=data.image;image.alt="Attendance QR";
+                            const hide=el("button","Hide pass","rh-btn rh-btn-secondary rh-btn-sm");
+                            hide.type="button";hide.onclick=()=>area.replaceChildren();
+                            area.replaceChildren(el("strong",data.action==="in"?"Check in":"Check out"),image,
+                                el("code",data.code),note("Show staff this pass. Valid for five minutes and one confirmation."),hide);
+                            setTimeout(()=>{if(area.contains(image))area.replaceChildren(note("Pass expired. Request a new one."));},300000);
+                        }catch(error){area.replaceChildren(note(error.message));}
+                        finally{pass.disabled=false;pass.textContent="Request attendance QR";}
+                    };
+                    details.append(pass,area);
+                }
                 add(body,box("shift-preview",tile,details));
                 if(e.description&&page==="shifts")details.append(note(e.description));
             }
@@ -188,7 +287,27 @@
             for(const [key,value] of [["Email",v.email],["Phone",v.phone],["Registered",format(v.created_at)]])
                 add(profile.body,box("profile-detail",note(key),el("strong",value||"Not provided")));
             add(skills.body,v.skills.length?box("chips",...v.skills.map(s=>el("span",s.skill_name,"rh-badge rh-badge-primary"))):note("No skills assigned yet."));
-            root.append(box("split",profile.view,skills.view));
+            const panel=card("Google Calendar");panel.body.className="rh-card-body";
+            const action=(label,method)=>{
+                const b=el("button",label,"rh-btn rh-btn-secondary rh-btn-sm");
+                b.onclick=async()=>{
+                    if(method==="disconnect"&&!confirm("Stop syncing? Existing events stay in Google Calendar."))return;
+                    b.disabled=true;
+                    try{
+                        const response=await api.post("/api/calendar/"+method,{});
+                        location.assign(response.data?.url||"/volunteer/profile");
+                    }catch{b.disabled=false;panel.body.append(note("Could not complete action. Please retry."));}
+                };
+                return b;
+            };
+            if(new URLSearchParams(location.search).get("calendar")==="failed")panel.body.append(note("Connection incomplete. Check your Google permissions and try again."));
+            if(calendar.connected){
+                panel.body.append(el("strong","Roundhouse Shifts"),note(calendar.problem||(!calendar.configured?"Configuration missing.":calendar.checked?"Last checked "+new Date(calendar.checked).toLocaleString("en-GB",{timeZone:zone}):"First sync pending")),
+                    box("shift-links",action("Sync now","sync"),action("Disconnect","disconnect")));
+            }else if(calendar.configured){
+                panel.body.append(note("Automatically add and update shifts in a separate Roundhouse calendar. Previously saved copies stay separate."),action("Connect Google Calendar","connect"));
+            }else panel.body.append(note("Automatic sync is unavailable. Use Add to Google Calendar in My Shifts."));
+            root.append(box("split",profile.view,box("calendar-stack",skills.view,panel.view)));
         }else if(page==="announcements"){
             header("Announcements","Updates from the Roundhouse team.");
             root.append(feed(false));
@@ -208,6 +327,7 @@
             };
             filter.onchange();
             root.append(panel.view);
+            reviewPanel();
         }else if(page==="hours"){
             header("My Hours","Assignments through today and recorded hours. Only recorded time counts toward totals.");
             stats(["Total hours",sum(hours)],["This month",sum(hours.filter(r=>r.hours_date.startsWith(today.slice(0,7))))],["Days volunteered",new Set(hours.map(r=>r.hours_date)).size]);
@@ -239,7 +359,7 @@
             root.append(box("split",schedule.view,feed(true)));
         }
     }
-    api.get("/api/portal/me").then(result=>render(result.data)).catch(()=>{
+    Promise.all([api.get("/api/portal/me"),api.get("/api/calendar").catch(()=>({data:{}}))]).then(([result,c])=>render(result.data,c.data||{})).catch(()=>{
         const retry=el("button","Try again","rh-btn rh-btn-secondary");
         retry.onclick=()=>location.reload();
         root.replaceChildren(note("Unable to load your workspace."),retry);
