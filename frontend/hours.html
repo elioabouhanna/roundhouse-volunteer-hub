@@ -36,29 +36,38 @@
 </div>
 <section class="rh-card">
 <header class="rh-card-header"><h2 class="rh-card-title">Participation history</h2><div class="ranges">
-<button data-period="today">Today</button><button data-period="week">This week</button><button data-period="month">This month</button></div></header>
+<button data-period="all" aria-pressed="true">All time</button><button data-period="today">Today</button><button data-period="week">This week</button><button data-period="month">This month</button></div></header>
 <div class="bar">
 <label>Volunteer<input type="search" class="rh-input" id="find" placeholder="Name or email"></label><label hidden>Volunteer<select class="rh-select" id="person"><option value="">All volunteers</option></select></label>
+<label>Activity<select id="activity" class="rh-select"><option value="">All activities</option><option value="manual">Manual entries</option><option value="shift">Assigned shifts</option></select></label>
+<label>Sort by<select id="sort" class="rh-select"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Name A–Z</option><option value="za">Name Z–A</option><option value="high">Most hours</option><option value="low">Fewest hours</option></select></label>
 <label>From<input class="rh-input" id="from" type="date"></label>
 <label>To<input class="rh-input" id="to" type="date"></label>
 <button class="rh-btn rh-btn-secondary" id="clear">Clear</button>
 </div>
 <div id="summary" role="status">Loading history…</div>
 <div class="columns" id="labels"><span>Volunteer</span><span>Work date</span><span>Activity</span><span>Hours</span><span>Actions</span></div><div id="rows"></div>
-<div class="bar pager"><button class="rh-btn rh-btn-secondary" id="prev" disabled>Previous</button>
-<span id="page"></span><button class="rh-btn rh-btn-secondary" id="next" disabled>Next</button></div>
+<div class="bar pager"><span id="counter"></span><select class="rh-select" id="limit" aria-label="Rows per page"><option value="10">10 per page</option><option value="25">25 per page</option><option value="50">50 per page</option></select><button class="rh-btn rh-btn-secondary" id="prev" aria-label="Previous page" disabled>‹</button>
+<span id="page"></span><button class="rh-btn rh-btn-secondary" id="next" aria-label="Next page" disabled>›</button></div>
 </section>
 <dialog id="modal" aria-labelledby="heading">
-<header class="rh-card-header"><h2 id="heading">Record hours</h2><button type="button" id="close" class="rh-btn-icon" aria-label="Close">×</button></header>
+<header class="rh-card-header"><button type="button" id="back" class="rh-btn rh-btn-ghost">← Back</button><h2 id="heading">Record hours</h2><button type="button" id="close" class="rh-btn-icon" aria-label="Close">×</button></header>
 <form id="entry">
 <div><strong>Volunteer</strong><div id="picker"></div></div>
 <label hidden>Volunteer<select id="who"><option value="">Select volunteer</option></select></label>
 <label>Work date<input class="rh-input" id="day" type="date" required></label>
 <label>Assigned shift<select class="rh-select" id="shift"></select></label>
-<label>Hours worked<input class="rh-input" id="amount" type="number" step=".01" min=".01" max="24" required placeholder="1.5 for 1 hour 30 minutes"></label>
-<small>Use one manual total per day for work outside assigned shifts.</small>
+<div class="duration">
+<label>Hours<input type="number" class="rh-input" id="hrs" min="0" max="24" step="1" inputmode="numeric" placeholder="0"></label>
+<label>Minutes<input type="number" class="rh-input" id="mins" min="0" max="59" step="1" inputmode="numeric" placeholder="00"></label>
+</div>
+<small id="hint"></small>
 <p role="alert" id="warning" hidden class="rh-alert rh-alert-danger"></p>
 <div class="pager"><button type="button" class="rh-btn rh-btn-secondary" id="cancel">Cancel</button>
 <button id="save" class="rh-btn rh-btn-primary">Save hours</button></div>
 </form></dialog>
-<dialog id="options" aria-labelledby="owner"><form method="dialog"><h2 id="owner"></h2><button type="button" class="rh-btn rh-btn-primary" id="edit">Edit hours</button><a id="history" class="rh-btn rh-btn-secondary">View participation history</a><button class="rh-btn rh-btn-ghost">Close</button></form></dialog></main></div></div></body></html>
+<dialog id="options" aria-labelledby="owner">
+<header class="rh-card-header"><button id="return" class="rh-btn rh-btn-ghost" hidden>← Back</button><h2 id="owner">Manage hours</h2><button id="dismiss" class="rh-btn-icon" aria-label="Close">×</button></header>
+<div id="identity"></div><div id="details"></div>
+<div id="choices"><button id="edit" class="rh-btn rh-btn-secondary" data-symbol="clock">Edit hours</button><button id="history" class="rh-btn rh-btn-secondary" data-symbol="calendar">Participation history</button></div>
+</dialog></main></div></div></body></html>

@@ -13,3 +13,62 @@ textarea.rh-input{height:auto;resize:vertical;min-height:130px}
 .buttons{display:flex;justify-content:flex-end;gap:8px}
 #note,small,.rh-text-secondary{color:#52647a;font-size:14px;overflow-wrap:anywhere}
 @media(max-width:850px){.settings{grid-template-columns:minmax(0,1fr)}}
+
+[hidden]{display:none!important}
+.rh-content .filters,#pages,.identity,.menu,#pinLabel{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.rh-content .filters{align-items:end;padding:16px 20px}
+.filters #find{flex:1 1 220px;min-width:0}
+.filters label{font-size:13px;gap:4px}
+.filters select,#pages select{width:auto}
+#pages{border-top:1px solid var(--rh-border);padding:14px 20px;font-size:13px;color:#53657a;justify-content:flex-end}
+#range{margin-right:auto}
+#pages button{padding:6px 12px}
+.rh-content #feed article{padding:17px 74px 17px 22px;border-left:3px solid transparent}
+.rh-content #feed .pinned{border-left-color:#0f766e;background:#f2fbf9}
+.pin-tag{display:inline-block;vertical-align:middle;color:#09665e;background:#ccf5ea;padding:3px 9px;border-radius:12px;font-size:12px;margin-right:4px}
+#feed .more{position:absolute;right:18px;top:14px;cursor:pointer}
+.rh-content #feed .body-copy{margin:7px 0 0;max-width:90ch;font-size:14px;color:#35485b}
+#feed .short{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#feed .expand{font-size:13px;font-weight:600;color:#087367;border:0;padding:4px 0;background:none;cursor:pointer}
+#manage,#passwordPanel{border:none;border-radius:16px;width:min(94vw,500px);max-height:92dvh;color:var(--rh-text);padding:0;margin:auto}
+#manage{width:min(94vw,410px)}
+#which,#preview{overflow-wrap:anywhere}
+#manage .menu{padding:18px}
+.menu button{flex:1}
+#manage #pinError{padding:0 20px 18px;color:#a32424}
+#panel #fields small{float:right;font-size:12px;font-weight:400}
+#panel #pinLabel{justify-content:flex-start;gap:8px}
+#pinLabel input{min-height:16px;width:16px;height:16px;accent-color:#0f766e}
+#panel #inspect{margin-right:auto}
+#panel .buttons,#passwordPanel .buttons{flex-wrap:wrap}
+#panel #form>.buttons{position:sticky;bottom:0;background:white;padding:12px 0 8px}
+#panel #preview article{padding:14px;border:1px solid var(--rh-border);border-radius:12px}
+#preview p{margin-bottom:0}
+.identity{margin-bottom:20px;padding:20px 24px;gap:16px}
+.identity #initials{width:54px;height:54px;font-size:19px}
+.identity h2{font-size:20px;margin:0 0 4px}
+.identity div{min-width:0;overflow-wrap:anywhere;flex:1}
+.identity #address,.security-copy p,.checks{color:#516579;font-size:14px}
+.rh-content .settings{align-items:stretch}
+.settings>section{display:flex;flex-direction:column}
+.security-copy{display:flex;flex-direction:column;align-items:start;gap:12px;flex:1}
+.security-copy button{margin-top:auto}
+#passwordPanel .buttons{margin-top:14px}
+#passwordPanel .buttons button{justify-self:auto}
+.checks{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
+.checks .pass{color:#06715e}
+.checks .pass:before{content:"✓ "}
+.checks .fail{color:#ad2626}
+.checks .fail:before{content:"× "}
+@media(max-width:740px){
+ .rh-content .filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;gap:8px}
+ .filters #find{grid-column:1/-1}
+ .filters input,.filters select{width:100%;min-width:0}
+ .rh-content #feed article{padding:14px}
+ #feed h2{padding-right:35px}
+ #feed .more{right:8px;top:9px}
+ #pages{padding:12px;gap:7px}
+ #range{flex-basis:100%}
+ .identity{padding:14px;gap:10px}
+ #panel .buttons button{padding:8px;font-size:13px}
+}

@@ -27,6 +27,7 @@
             <path d="M21 21v-2a6 6 0 0 0-4-5.65"></path>
         `,
 
+        analytics: '<path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/>',
         dashboard: `
             <rect x="3" y="3" width="7" height="7" rx="2"></rect>
             <rect x="14" y="3" width="7" height="7" rx="2"></rect>
@@ -86,6 +87,14 @@
             <path d="M4 18h16"></path>
         `,
 
+        cancellation: `
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="m9 9 6 6m0-6-6 6"></path>
+        `,
+        feedback: `
+            <path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-6 4V5a1 1 0 0 1 1-1Z"></path>
+            <path d="M7 9h10M7 13h6"></path>
+        `,
         chevron: `
             <path d="M9 6l6 6-6 6"></path>
         `
@@ -162,7 +171,8 @@
                     path: "/",
                     icon: "dashboard",
                     enabled: true
-                }
+                },
+                {label:"Analytics & Reports",path:"/analytics",icon:"analytics",enabled:true}
 
             ]
         },
@@ -1038,4 +1048,152 @@
 
     }
 
+})();
+(()=>{
+ "use strict";
+ function mount(){
+  const bar=document.querySelector(".rh-topbar-right");
+  if(!bar||!window.RoundhouseAPI||document.getElementById("rh-bell"))return;
+  const bell=document.createElement("button");
+  bell.id="rh-bell";bell.type="button";bell.setAttribute("aria-haspopup","dialog");
+  bell.innerHTML='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 20a2.3 2.3 0 0 0 4 0M12 2v1"/></svg><span hidden></span>';
+  bar.prepend(bell);
+  const badge=bell.querySelector("span"),dialog=document.createElement("dialog");
+  dialog.id="rh-inbox";dialog.setAttribute("aria-labelledby","rh-inbox-title");
+  dialog.innerHTML=`<header><h2 id="rh-inbox-title">Notifications</h2><button aria-label="Close notifications">×</button></header>
+   <div class="in-tools"><div role="group" aria-label="Notification filter">
+   <button aria-pressed="true">All <span>0</span></button>
+   <button aria-pressed="false">Unread <span>0</span></button></div>
+   <button hidden>Mark all as read</button></div>
+   <p role="status">Loading notifications…</p><section aria-label="Recent notifications"></section>`;
+  document.body.append(dialog);
+  const [close,all,unread,markAll]=dialog.querySelectorAll("button");
+  const list=dialog.querySelector("section"),note=dialog.querySelector("p");
+  const timeZone="Asia/Beirut";
+  const calendar=new Intl.DateTimeFormat("sv-SE",{timeZone});
+  const clock=new Intl.DateTimeFormat("en-GB",{timeZone,timeStyle:"short"});
+  const stamp=new Intl.DateTimeFormat("en-GB",{timeZone,timeStyle:"short",dateStyle:"medium"});
+  const types={
+   "Announcement":"announcements","Event feedback":"feedback","Hours recorded":"clock",
+   "Cancellation approved":"cancellation","Cancellation requested":"cancellation",
+   "Cancellation declined":"cancellation","Event cancelled":"cancellation"
+  };
+  let items=[],only=false,reading=false,writing=false,version=0,lastDay="",loaded=false;
+  function status(text){
+   note.textContent=text;
+   note.hidden=!text;
+  }
+  function draw(reset=false){
+   const pending=items.filter(i=>!i.read),rows=only?pending:items;
+   const active=document.activeElement;
+   const focused=active?.closest("#rh-inbox article");
+   const oldTop=list.scrollTop;
+   const anchor=oldTop>0&&Array.from(list.querySelectorAll("article")).find(r=>r.offsetTop+r.offsetHeight>oldTop);
+   const delta=anchor?anchor.offsetTop-oldTop:0;
+   badge.hidden=!pending.length;badge.textContent=pending.length;
+   bell.title="Notifications · "+pending.length+" unread";bell.setAttribute("aria-label",bell.title);
+   markAll.hidden=!pending.length;
+   all.querySelector("span").textContent=items.length;
+   unread.querySelector("span").textContent=pending.length;
+   all.setAttribute("aria-pressed",String(!only));
+   unread.setAttribute("aria-pressed",String(only));
+   status(!loaded?"Loading notifications…":rows.length?"":only?"You’re all caught up.":"No notifications yet.");
+   const today=calendar.format(Date.now());
+   const yesterday=new Date(today+"T00:00:00Z");
+   yesterday.setUTCDate(yesterday.getUTCDate()-1);
+   const prior=yesterday.toISOString().slice(0,10);
+   lastDay=today;
+   const frag=document.createDocumentFragment(),byKey=new Map();
+   let last="";
+   for(const i of rows){
+    const day=calendar.format(i.stamp);
+    const label=day===today?"Today":day===prior?"Yesterday":"Earlier";
+    if(label!==last){
+     const group=document.createElement("h3");
+     group.textContent=label;frag.append(group);last=label;
+    }
+    const row=document.createElement("article"),link=document.createElement("a");
+    row.className=i.read?"seen":"new";
+    row.dataset.key=i.key;byKey.set(i.key,row);
+    link.href=i.url;
+    const icon=window.rhIcon(types[i.label]||"calendar");
+    icon.setAttribute("aria-hidden","true");
+    const detail=document.createElement("span"),title=document.createElement("strong"),date=document.createElement("time");
+    title.textContent=i.label;date.dateTime=new Date(i.stamp).toISOString();
+    date.title=stamp.format(i.stamp);
+    date.textContent=label==="Earlier"?date.title:clock.format(i.stamp);
+    detail.append(title,document.createTextNode(i.text),date);
+    link.append(icon,detail);row.append(link);
+    if(!i.read){
+     const mark=document.createElement("button");
+     mark.title="Mark as read";mark.setAttribute("aria-label","Mark as read: "+i.text);
+     mark.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
+     mark.onclick=()=>sync([i.key]);row.append(mark);
+    }
+    link.onclick=async e=>{
+     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+     e.preventDefault();
+     if(writing)return;
+     if(!i.read&&!await sync([i.key]))return;
+     dialog.close();
+     const target=new URL(link.href);
+     if(target.pathname===location.pathname&&target.search===location.search){
+      history.replaceState(null,"",target.href);
+      location.reload();
+     }else location.assign(target.href);
+    };
+    frag.append(row);
+   }
+   list.replaceChildren(frag);
+   const kept=byKey.get(anchor?.dataset?.key);
+   list.scrollTop=reset?0:kept?kept.offsetTop-delta:oldTop;
+   if(dialog.open){
+    if(focused){
+     const row=byKey.get(focused.dataset.key);
+     (row?.querySelector(active.tagName==="BUTTON"?"button":"a")||row?.querySelector("a")||(only?unread:all)).focus({preventScroll:true});
+    }else if(active===markAll&&markAll.hidden)(only?unread:all).focus();
+   }
+  }
+  async function sync(keys){
+   if(writing||(!keys&&reading))return false;
+   if(keys)writing=true;else reading=true;
+   const id=++version;
+   try{
+    const api=window.RoundhouseAPI;
+    const {data}=keys?await api.put("/api/inbox",{keys}):await api.get("/api/inbox");
+    if(id!==version)return false;
+    const redraw=!loaded||!note.hidden||lastDay!==calendar.format(Date.now())||JSON.stringify(items)!==JSON.stringify(data);
+    loaded=true;items=data;
+    if(volunteerInbox)document.dispatchEvent(new Event("roundhouse:reads"));
+    if(redraw)draw();
+    return true;
+   }catch{
+    if(id===version)status(keys?"Could not mark as read. Please try again.":"Could not refresh. Retrying automatically.");
+    return false;
+   }finally{if(keys)writing=false;else reading=false;}
+  }
+  const volunteerInbox=location.pathname.startsWith("/volunteer");
+  if(volunteerInbox)window.RoundhouseReads={
+   unread:url=>items.find(i=>i.url===url&&!i.read)?.key,
+   mark:key=>sync([key])
+  };
+  close.onclick=()=>dialog.close();
+  dialog.addEventListener("click",e=>{
+   if(e.target!==dialog)return;
+   const rect=dialog.getBoundingClientRect();
+   if(e.clientX<rect.left||e.clientX>=rect.right||e.clientY<rect.top||e.clientY>=rect.bottom)dialog.close();
+  });
+  bell.onclick=()=>{only=false;dialog.showModal();draw(true);sync();};
+  all.onclick=()=>{only=false;draw(true);};
+  unread.onclick=()=>{only=true;draw(true);};
+  markAll.onclick=()=>{
+   const keys=items.filter(i=>!i.read).map(i=>i.key);
+   if(keys.length)sync(keys);
+  };
+  bell.setAttribute("aria-label","Notifications");
+  sync();
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();});
+  setInterval(()=>{if(!document.hidden)sync();},60000);
+ }
+ if(document.readyState==="complete")mount();else window.addEventListener("load",mount,{once:true});
 })();

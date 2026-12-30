@@ -13,7 +13,7 @@ function message(event,shift,person,kind="assigned"){
     const utc=date=>date.clone().utc().format("YYYYMMDD[T]HHmmss[Z]");
     const details=safe(event.description);
     const params=new URLSearchParams({action:"TEMPLATE",text:title,dates:utc(start)+"/"+utc(end),ctz:zone,location,details});
-    const closed=["cancelled","removed"].includes(kind);
+    const closed=["cancelled","removed","approved"].includes(kind);
     const calendar="https://calendar.google.com/calendar/render?"+params;
     const esc=x=>x.replace(/\\/g,"\\\\").replace(/[,;]/g,c=>"\\"+c);
     function fold(line){
@@ -31,7 +31,7 @@ function message(event,shift,person,kind="assigned"){
         "DESCRIPTION:"+esc(details),"END:VEVENT","END:VCALENDAR",""].map(fold).join("\r\n");
     const text=[
         "Hi "+(safe(person.first_name)||"there")+",","",
-        ({assigned:"You have been assigned to ",updated:"Your shift details have changed for ",cancelled:"This event has been cancelled. Please remove this shift from your calendar. ",removed:"You are no longer assigned. Please remove this shift from your calendar. "})[kind]+title+".",
+        ({approved:"Your cancellation was approved. You are no longer assigned to ",rejected:"Your cancellation request was declined. You are still assigned to ",reminder:"A reminder about your upcoming shift for ",assigned:"You have been assigned to ",updated:"Your shift details have changed for ",cancelled:"This event has been cancelled. Please remove this shift from your calendar. ",removed:"You are no longer assigned. Please remove this shift from your calendar. "})[kind]+title+".",
         start.format("dddd, D MMMM YYYY")+" · "+start.format("HH:mm")+"–"+end.format("HH:mm")+" (Beirut time)",
         venue,details,"",
         ...(!closed&&map?["Directions in Google Maps",map,""]:[]),
@@ -41,12 +41,12 @@ function message(event,shift,person,kind="assigned"){
     const html=require("./shiftCard")({kind,title,name:safe(person.first_name)||"there",
         date:start.format("dddd, D MMMM YYYY"),time:start.format("HH:mm")+"–"+end.format("HH:mm")+" (Beirut time)",
         venue,details,map,calendar});
-    return {html,subject:"Shift "+kind+" · "+title+" · "+start.format("D MMM YYYY"),text,calendar,ics};
+    return {html,subject:(["approved","rejected"].includes(kind)?"Shift cancellation "+kind:"Shift "+kind)+" · "+title+" · "+start.format("D MMM YYYY"),text,calendar,ics};
 }
 async function deliver(event,shift,person,env=process.env,transport,kind="assigned"){
     try{
         const {subject,text,html,ics}=message(event,shift,person,kind);
-        const mail={subject,text,html,attachments:["removed","cancelled"].includes(kind)?[]:[{filename:"shift.ics",content:ics,contentType:"text/calendar"}]};
+        const mail={subject,text,html,attachments:["removed","cancelled","reminder","approved","rejected"].includes(kind)?[]:[{filename:"shift.ics",content:ics,contentType:"text/calendar"}]};
         const to=String(person.email||"").trim();
         if(!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(to)||/@.*\.(invalid|test|example)$/i.test(to))return "skipped";
         const mode=env.SHIFT_EMAIL_MODE;

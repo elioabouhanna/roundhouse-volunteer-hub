@@ -29,4 +29,7 @@ router.post(
 );
 
 
+router.patch("/:id", skillController.renameSkill);
+router.delete("/:id", skillController.deleteSkill);
+
 module.exports = router;

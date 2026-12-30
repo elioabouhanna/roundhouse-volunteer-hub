@@ -136,4 +136,4 @@ function mount(app,auth){
   ok(res);
  }));
 }
-module.exports={mount,tick,reconcile,cipher,desired};
+module.exports={mount,sync,tick,reconcile,cipher,desired};

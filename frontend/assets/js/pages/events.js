@@ -25,15 +25,43 @@
     const roster=(e,s)=>shifts(e)+"/"+s.shift_id+"/assignments";
     const times=s=>s.start_time.slice(0,5)+" – "+s.end_time.slice(0,5);
     const name=v=>v.first_name+" "+v.last_name;
+    const today=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Beirut"}).format(new Date());
+    const state=e=>e.status==="upcoming"&&e.event_date<today()?"past":e.status;
+    const expanded=new Set();
+    let focusRequest=Number(query.get("request"));
+    let reviewEvent=query.get("tab")==="reviews"?current:0;
+    let initialTarget=Boolean(reviewEvent);
+
+    const pastOption=new Option("Past — pending completion","past");
+    $("status").add(pastOption,2);
+    const top=el("div","event-tools");
+    const requests=btn("Cancellation requests",()=>{
+        const box=$("cancellations");
+        box.hidden=!box.hidden;
+        requests.setAttribute("aria-expanded",String(!box.hidden));
+        const queue=box.querySelector("details");
+        if(queue)queue.open=true;
+    });
+    requests.setAttribute("aria-controls","cancellations");
+    requests.setAttribute("aria-expanded","false");
+    $("cancellations").hidden=true;
+    $("create").before(top);
+    top.append(requests,$("create"));
+    const listMode=btn("List",()=>switchMode(false));
+    const calendarMode=$("toggleMonth");
+    calendarMode.before(listMode);
+    calendarMode.textContent="Calendar";
+    listMode.setAttribute("aria-pressed","true");
+    calendarMode.setAttribute("aria-pressed","false");
     let month,dayFilter="";
-    $("toggleMonth").onclick=()=>{
-        $("month").hidden=!$("month").hidden;
-        $("toggleMonth").textContent=$("month").hidden?"Show calendar":"Hide calendar";
-        $("toggleMonth").setAttribute("aria-expanded",String(!$("month").hidden));
-        dayFilter="";
-        month=null;
-        render();
-    };
+    calendarMode.onclick=()=>switchMode(true);
+    function switchMode(on){
+        $("month").hidden=!on;
+        calendarMode.setAttribute("aria-expanded",String(on));
+        calendarMode.setAttribute("aria-pressed",String(on));
+        listMode.setAttribute("aria-pressed",String(!on));
+        dayFilter="";month=null;render();
+    }
     function calendar(items){
         if($("month").hidden)return;
         const chosen=items.find(e=>e.event_id===current)||items[0];
@@ -61,7 +89,15 @@
             });
             button.className="date-cell";
             button.disabled=!group.length;
-            button.setAttribute("aria-label",key+" · "+group.length+" events");
+            const dots=el("span","day-dots");
+            for(const status of new Set(group.map(state))){
+                const dot=el("i","day-dot day-"+status);
+                dot.setAttribute("aria-hidden","true");
+                dots.append(dot);
+            }
+            if(group.length)button.append(dots);
+            if(key===today())button.classList.add("is-today");
+            button.setAttribute("aria-label",key+" · "+group.length+(group.length===1?" event":" events")+(group.length?" · "+[...new Set(group.map(state))].join(", "):""));
             button.setAttribute("aria-pressed",String(dayFilter===key));
             grid.append(button);
             d.setDate(d.getDate()+1);
@@ -70,12 +106,14 @@
     }
     function render() {
         const list=$("list"), detail=$("detail");
+        const position=list.scrollTop;
         list.replaceChildren();
         detail.replaceChildren();
         const term=$("search").value.trim().toLowerCase();
         const status=$("status").value.toLowerCase();
-        const filtered=events.filter(e=>(!status || e.status===status) &&
+        const filtered=events.filter(e=>(!status || state(e)===status) &&
             [e.title,e.location,e.event_date].some(s=>s?.toLowerCase().includes(term)));
+        if(dayFilter&&!filtered.some(e=>e.event_date===dayFilter))dayFilter="";
         calendar(filtered);
         const items=filtered.filter(e=>!dayFilter||e.event_date===dayFilter);
         const chosen=items.find(e=>e.event_id===current)||items[0];
@@ -87,34 +125,78 @@
         current=chosen.event_id;
         for(const e of items) {
             const row=btn("",()=>{
-                current=e.event_id;
+                current=e.event_id;reviewEvent=0;
                 history.replaceState(null,"","/events?id="+current);
                 render();
-                if(innerWidth<=1120) detail.scrollIntoView({block:"nearest"});
-                else list.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+                if(innerWidth<=1120||detail.getBoundingClientRect().top<$("rh-topbar").getBoundingClientRect().bottom)detail.scrollIntoView({block:"start"});
+                if(innerWidth>1120)list.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
             });
-            row.className="event";
+            row.className="event"+(e.event_date===today()?" is-today":"");
             row.setAttribute("aria-pressed",String(e===chosen));
             const date=el("time","",dateOf(e).toLocaleDateString("en-GB",{month:"short"}));
             date.append(el("strong","",e.event_date.slice(-2)));
             const text=el("span");
-            text.append(el("strong","",e.title),el("small","",cap(e.status)+" · "+e.event_date.slice(0,4)+" · "+e.shifts.length+(e.shifts.length===1?" shift":" shifts")));
-            if(e.location)text.append(el("small","",e.location.split(" | GPS: ")[0]));
+            const summary=e.status==="upcoming"&&e.event_date===today()?"Today":
+                (state(e)==="past"?"Pending completion":cap(e.status))+" · "+e.event_date.slice(0,4);
+            text.append(el("strong","",e.title),el("small","",summary+" · "+e.shifts.length+(e.shifts.length===1?" shift":" shifts")));
+            const place=e.location?.split(" | GPS: ")[0].trim();
+            if(place&&!e.title.split(/\s*[·|–—]\s*|\s+-\s+/).some(part=>part.trim().toLowerCase()===place.toLowerCase()))
+                text.append(el("small","event-venue",place));
             row.append(date,text);
             list.append(row);
+        }
+        list.scrollTop=position;
+        const selected=list.querySelector('[aria-pressed="true"]');
+        if(selected&&document.activeElement!==$("search")){
+            const r=selected.getBoundingClientRect(),bounds=list.getBoundingClientRect();
+            if(r.top<bounds.top||r.bottom>bounds.bottom)list.scrollTop+=r.top-bounds.top-8;
         }
         const e=chosen, editable=e.status==="upcoming", head=el("div","line");
         head.append(el("h2","",e.title),btn("Edit event",()=>eventForm(e)));
         const info=el("div","meta");
-        if(e.status==="completed")info.append(btn("View reviews",()=>showReviews(e)));
-        info.append(el("span","rh-badge rh-badge-"+(editable?"primary":"neutral"),cap(e.status)),
-            el("strong","",format(e)),el("span","rh-text-secondary",e.location?.split(" | GPS: ")[0]||"Location pending"));
+        const pending=state(e)==="past";
+        const statusBadge=el("span","rh-badge rh-badge-"+(pending?"warning":editable?"primary":"neutral"),
+            pending?"Past — pending completion":editable&&e.event_date===today()?"Today":cap(e.status));
+        statusBadge.prepend(el("i","event-dot"));
+        const dateLabel=el("strong","event-fact",format(e));
+        dateLabel.prepend(window.rhIcon("calendar"));
+        const locationLabel=el("span","event-fact",e.location?.split(" | GPS: ")[0]||"Location pending");
+        const pin=el("span","pin-icon");
+        pin.innerHTML='<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13Z"/><circle cx="12" cy="9" r="3"/></svg>';
+        locationLabel.prepend(pin);
+        info.append(statusBadge,dateLabel,locationLabel);
         if(e.location&&e.status!=="cancelled"){
             const map=el("a","rh-btn rh-btn-secondary rh-btn-sm","Directions");
             map.href="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(e.location.split(" | GPS: ").pop());
             map.target="_blank";map.rel="noopener noreferrer";info.append(map);
         }
-        detail.append(head,el("p","sub",e.description||""),info);
+        detail.append(head,info);
+        if(e.description)detail.insertBefore(el("p","sub",e.description),info);
+        const body=el("div"),reviews=el("div","review-list");
+        if(e.status==="completed"){
+            const tabs=el("div","event-tabs");
+            function switchTab(on){
+                reviewEvent=on?e.event_id:0;
+                history.replaceState(null,"","/events?id="+e.event_id+(on?"&tab=reviews":""));
+                activate(on);
+            }
+            const shiftsTab=btn("Shifts",()=>switchTab(false)),reviewTab=btn("Reviews",()=>switchTab(true));
+            function activate(on){
+                body.hidden=on;reviews.hidden=!on;
+                shiftsTab.setAttribute("aria-pressed",String(!on));
+                reviewTab.setAttribute("aria-pressed",String(on));
+                if(on&&!reviews.textContent)showReviews(e,reviews);
+            }
+            tabs.append(shiftsTab,reviewTab);detail.append(tabs);activate(reviewEvent===e.event_id);
+            if(initialTarget&&reviewEvent===e.event_id){
+                initialTarget=false;
+                requestAnimationFrame(()=>{
+                    reviewTab.focus({preventScroll:true});
+                    tabs.scrollIntoView({block:"center"});
+                });
+            }
+        }else reviews.hidden=true;
+        detail.append(body,reviews);
         const header=el("div","line");
         const filled=e.shifts.reduce((n,s)=>n+s.assignments.length,0);
         const capacity=e.shifts.reduce((n,s)=>n+s.capacity,0);
@@ -123,8 +205,12 @@
         if(capacity)summary.append(el("small","rh-text-secondary",filled+" of "+capacity+" places filled"));
         header.append(summary);
         if(editable) header.append(btn("＋ Add shift",()=>shiftForm(e),"primary"));
-        detail.append(header);
-        if(!e.shifts.length) detail.append(el("p","sub","No shifts scheduled."));
+        body.append(header);
+        if(capacity){
+            const bar=el("progress","event-progress");
+            bar.max=capacity;bar.value=filled;if(filled>=capacity)bar.classList.add("full");bar.setAttribute("aria-label","Total event staffing");body.append(bar);
+        }
+        if(!e.shifts.length) body.append(el("p","sub","No shifts scheduled."));
         for(const s of e.shifts) {
             const card=el("section","shift"), line=el("div","line"), actions=el("div","actions");
             const n=s.assignments.length;
@@ -132,7 +218,23 @@
             title.className="shift-time";
             title.prepend(window.rhIcon("clock"));
             title.append(el("small","rh-text-secondary",n+" of "+s.capacity+" assigned"));
-            line.append(title,actions);
+            const toggle=btn("",()=>{if(expanded.has(s.shift_id))expanded.delete(s.shift_id);else expanded.add(s.shift_id);sync();});
+            toggle.className="shift-toggle";
+            const caret=el("span","shift-caret");
+            toggle.append(caret,title);
+            const team=el("div","team");
+            team.id="team-"+s.shift_id;
+            toggle.setAttribute("aria-controls",team.id);
+            function sync(){
+                const on=expanded.has(s.shift_id);
+                toggle.setAttribute("aria-expanded",String(on));
+                team.hidden=!on;
+                actions.hidden=!on;
+                caret.setAttribute("aria-hidden","true");
+                toggle.title=on?"Collapse shift":"Expand shift";
+            }
+            sync();
+            line.append(toggle,actions);
             if(editable&&n)actions.append(btn("Attendance",()=>attendance(e,s)));
             if(editable){
                 const edit=btn("",()=>shiftForm(e,s));
@@ -146,6 +248,7 @@
             const meter=el("progress");
             meter.max=s.capacity;
             meter.value=n;
+            if(n>=s.capacity)meter.classList.add("full");
             meter.setAttribute("aria-label","Shift occupancy");
             card.append(line,meter);
             if(s.targetSkills?.length){
@@ -153,7 +256,7 @@
                 for(const skill of s.targetSkills)tags.append(el("span","rh-badge rh-badge-primary",skill.skill_name));
                 card.append(tags);
             }
-            if(!n) card.append(el("span","rh-text-secondary","No volunteers assigned."));
+            if(!n) team.append(el("span","rh-text-secondary","No volunteers assigned."));
             for(const a of s.assignments) {
                 const row=el("div","line roster"), v=a.volunteer;
                 const person=el("div","person");
@@ -161,6 +264,28 @@
                 person.append(el("span","rh-avatar",(v.first_name[0]+v.last_name[0]).toUpperCase()),el("span","",name(v)));
                 if(v.status!=="active") person.append(el("span","rh-badge rh-badge-danger","Inactive"));
                 row.append(person);
+                if(editable)person.append(el("span","rh-badge rh-badge-"+(a.arrival_ms?"success":"neutral"),
+                    a.departure_ms?"Checked out":a.arrival_ms?"Checked in":s.hours?.some(h=>h.volunteer_id===v.volunteer_id&&+h.hours>0)?"Hours recorded":"Assigned"));
+                if(e.status==="completed"){
+                    const recorded=s.hours?.some(h=>h.volunteer_id===v.volunteer_id&&Number(h.hours)>0);
+                    const beirut=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Beirut",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+                    if(a.arrival_ms){
+                        const arrival=beirut.format(new Date(Number(a.arrival_ms)));
+                        const late=arrival>e.event_date+" "+s.start_time.slice(0,5);
+                        person.append(el("span","rh-badge rh-badge-"+(late?"warning":"primary"),late?"Late":"On time"));
+                    }else if(recorded){
+                        person.append(el("span","rh-badge rh-badge-primary","Present · hours"));
+                    }else if(a.absent_at||beirut.format(new Date())>=e.event_date+" "+s.end_time.slice(0,5)){
+                        const marked=Boolean(a.absent_at);
+                        person.append(el("span","rh-badge rh-badge-"+(marked?"danger":"neutral"),marked?"Absent":"Unverified"));
+                        row.append(btn(marked?"Undo absence":"Mark absent",()=>{
+                            open(marked?"Undo confirmed absence?":"Confirm absence?");
+                            form.append(el("strong","",name(v)+" · "+e.title),el("p","",format(e)+" · "+times(s)),
+                                el("p","",marked?"This returns the assignment to unverified. You can then record hours.":"Only confirm if you know the volunteer missed the shift. A missing scan alone is insufficient."));
+                            save(marked?"Undo absence":"Confirm absence",()=>api.put("/api/attendance-mark/"+a.assignment_id,{absent:!marked}),!marked);
+                        }));
+                    }
+                }
                 if(a.arrival_ms){
                     const clock=x=>new Date(Number(x)).toLocaleTimeString("en-GB",{timeZone:"Asia/Beirut",hour:"2-digit",minute:"2-digit",second:"2-digit"});
                     row.append(el("small","rh-text-secondary","In "+clock(a.arrival_ms)+(a.departure_ms?" · Out "+clock(a.departure_ms):"")));
@@ -186,9 +311,32 @@
                     form.append(el("p","",name(v)+" · "+e.title+" · "+times(s)));
                     save("Remove",()=>api.delete(roster(e,s)+"/"+v.volunteer_id),true);
                 },"ghost remove"));
-                card.append(row);
+                const links=[...row.querySelectorAll("a,button")].filter(x=>!x.textContent.startsWith("Approve "));
+                if(links.length){
+                    const showActions=()=>{
+                        open("Volunteer actions");
+                        form.append(el("strong","",name(v)),el("p","",e.title+" · "+times(s)));
+                        for(const x of links){
+                            if(x.tagName==="A")form.append(x);
+                            else form.append(btn(x.textContent,()=>{
+                                x.click();
+                                parentScreen=showActions;
+                                back.hidden=false;
+                            },x.classList.contains("remove")?"ghost remove":"secondary"));
+                        }
+                        form.append(btn("Back to shift",close));
+                    };
+                    const more=btn("•••",showActions);
+                    more.setAttribute("aria-label","Actions for "+name(v));
+                    links.forEach(x=>x.remove());row.append(more);
+                }
+                team.append(row);
             }
-            detail.append(card);
+            card.onclick=ev=>{
+                if(!ev.target.closest("button,a,.team,.actions")&&!window.getSelection()?.toString())toggle.click();
+            };
+            card.append(team);
+            body.append(card);
         }
     }
     async function load(){
@@ -196,8 +344,13 @@
         try {
             const response=await api.get(base);
             if(token!==generation) return;
-            events=response.data.sort((a,b)=>Number(b.status==="upcoming")-Number(a.status==="upcoming"));
+            events=response.data.sort((a,b)=>Number(state(b)==="upcoming")-Number(state(a)==="upcoming"));
+            refreshRequests();
             render();
+            if(initialTarget){
+                initialTarget=false;
+                $("detail").prepend(el("p","sub","This review is no longer available."));
+            }
         } catch(err) {
             if(token===generation) {
                 events=[];
@@ -207,6 +360,100 @@
         }
     }
     function close(){if(!busy) dialog.close();}
+    let requestVersion=0,requestRows=[];
+    window.addEventListener("focus",()=>{if(!dialog.open&&!busy)refreshRequests();});
+    async function refreshRequests(){
+        const target=$("cancellations"),token=++requestVersion;
+        try{
+            const rows=(await api.get("/api/cancellations")).data;
+            if(token!==requestVersion)return;
+            requestRows=rows;
+            const pending=rows.filter(x=>x.status==="pending");
+            requests.textContent="Cancellation requests · "+pending.length;
+            requests.classList.toggle("pending-requests",pending.length>0);
+            const queue=el("details","request-queue"),history=el("details","decision-log");
+            queue.open=true;
+            history.open=Boolean(target.querySelector(".decision-log")?.open);
+            const summary=el("summary");
+            summary.hidden=true;
+            queue.append(summary);
+            const toolbar=el("div","line");
+            toolbar.append(el("strong","",pending.length?"Awaiting your decision":"No requests awaiting review"),btn("Refresh",refreshRequests));
+            queue.append(toolbar);
+            history.append(el("summary","","Decision history ("+(rows.length-pending.length)+")"));
+            target.replaceChildren(queue);
+            for(const r of rows){
+                const item=el("div","cancel-item"),actions=el("div","actions");
+                const info=el("div");
+                info.append(el("strong","",r.name+" · "+r.title),el("p","",format(r)+" · "+times(r)),el("p","",r.reason));
+                if(r.status==="pending"){
+                    actions.append(btn("Review request",()=>reviewRequest(r),"primary"));
+                }else{
+                    actions.append(el("strong","",cap(r.status)));
+                    if(r.status==="approved"&&replacementShift(r))actions.append(btn("Find replacement",()=>suggest(r)));
+                }
+                item.id="request-"+r.assignment_id;
+                item.append(info,actions);
+                (r.status==="pending"?queue:history).append(item);
+            }
+            if(rows.length>pending.length)queue.append(history);
+            if(focusRequest){
+                const entry=$("request-"+focusRequest);
+                focusRequest=0;
+                target.hidden=false;
+                requests.setAttribute("aria-expanded","true");
+                if(!entry)queue.prepend(el("p","sub","This request is no longer available."));
+                else{
+                    if(history.contains(entry))history.open=true;
+                    entry.classList.add("in-destination");
+                    entry.tabIndex=-1;
+                    entry.focus({preventScroll:true});
+                    entry.scrollIntoView({block:"center"});
+                }
+            }
+        }catch{if(token===requestVersion)target.replaceChildren(btn("Retry loading cancellation requests",refreshRequests));}
+    }
+    function replacementShift(r){
+        const event=events.find(e=>e.event_id===r.event_id&&e.status==="upcoming");
+        const shift=event?.shifts.find(s=>s.shift_id===r.shift_id);
+        const local=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Beirut",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date());
+        return shift&&event.event_date+" "+shift.start_time.slice(0,5)>local&&shift.assignments.length<shift.capacity?{event,shift}:null;
+    }
+    function suggest(r){
+        const available=replacementShift(r);
+        if(available)assign(available.event,available.shift,r.volunteer_id);
+        else notify.error("The shift is no longer available.");
+    }
+    function reviewRequest(r){
+        open("Review cancellation");
+        const message=el("p"),actions=el("div","actions");
+        message.setAttribute("role","status");
+        form.append(el("strong","",r.name+" · "+r.title),el("p","",format(r)+" · "+times(r)),el("p","",r.reason),
+            el("p","","Approval frees the place. Declining keeps the volunteer assigned. The decision is final."),actions,message);
+        async function decide(status){
+            if(busy)return;
+            busy=true;
+            const buttons=[...actions.querySelectorAll("button")];
+            buttons.forEach(b=>b.disabled=true);
+            message.textContent="Saving decision…";
+            try{
+                const {data}=await api.put("/api/cancellations/"+r.assignment_id,{status});
+                const mail={sent:"Email accepted by Gmail.",failed:"Email failed. Contact the volunteer.",self:"Email sent to test inbox.",preview:"Email preview only.",skipped:"Email skipped."};
+                message.className="decision-saved";
+                actions.previousElementSibling.hidden=true;
+                message.textContent=(status==="approved"?"Approved. The place is open. ":"Declined. The volunteer remains assigned. ")+(mail[data.mail]||"");
+                actions.before(message);
+                actions.replaceChildren();
+                await load();
+                actions.append(btn("Done",close));
+                if(status==="approved"&&replacementShift(r)){
+                    actions.append(btn("View ranked replacements",()=>{dialog.close();suggest(r);},"primary"));
+                }
+            }catch(err){message.textContent=err.message;buttons.forEach(b=>b.disabled=false);}
+            finally{busy=false;}
+        }
+        actions.append(btn("Decline",()=>decide("rejected")),btn("Approve cancellation",()=>decide("approved"),"primary"));
+    }
     function attendance(e,s){
         open("Shift attendance");
         const code=el("input","rh-input"),status=el("p"),result=el("div","actions"),video=el("video","scan-camera");
@@ -223,12 +470,15 @@
         const call=(value,action)=>api.post("/api/attendance/"+s.shift_id,{code:value,action});
         async function preview(){
             stop();
-            const value=code.value.trim(),token=++version;
-            result.replaceChildren();status.textContent="Checking…";
+            const value=code.value.trim().toUpperCase(),token=++version;
+            result.replaceChildren();
+            status.className="pass-message";
+            if(!/^[A-F0-9]{12}$/i.test(value)){warning("Enter all 12 characters from the pass. Use 0–9 and A–F.");code.focus();return;}
+            status.textContent="Checking…";
             try{
                 const {data}=await call(value,"preview");
                 if(closed||version!==token)return;
-                status.textContent="Confirm identity in person before continuing.";
+                status.classList.add("verified");status.textContent="Check the volunteer’s name before confirming.";
                 const label=data.action==="in"?"Check in":"Check out";
                 result.append(el("strong","",data.name),btn(label,async()=>{
                     if(busy)return;
@@ -237,14 +487,14 @@
                     try{
                         await call(value,data.action);
                         dialog.close();notify.success(label+" recorded for "+data.name);await load();
-                    }catch(err){status.textContent=err.message;}
+                    }catch(err){warning(err.message);}
                     finally{busy=false;camera.disabled=code.disabled=lookup.disabled=false;}
                 },"primary"));
-            }catch(err){if(version===token)status.textContent=err.message;}
+            }catch(err){if(version===token)warning(err.message);}
         }
         async function start(){
             const token=++version;
-            result.replaceChildren();camera.disabled=true;
+            result.replaceChildren();camera.disabled=true;status.className="pass-message";
             status.textContent="Point the camera at the volunteer’s QR code.";
             try{
                 if(!window.jsQR)throw Error();
@@ -263,16 +513,18 @@
                     }catch{stop();status.textContent="Scan failed. Enter the code instead.";}
                 }
                 frame();
-            }catch{if(version===token){stop();status.textContent="Camera unavailable. Enter the code instead.";}}
+            }catch{if(version===token){stop();warning("Camera unavailable. Enter the code instead.");}}
         }
         code.oninput=()=>{version++;stop();result.replaceChildren();status.textContent="";};
         form.onsubmit=event=>{event.preventDefault();if(!busy)preview();};
-        form.append(el("strong","",e.title+" · "+times(s)),el("p","","Scan a pass or type the code from My Shifts."),camera,video,code,lookup,status,result);
+        camera.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4h-4m-3-3v3m7-7v2"/></svg>Scan QR code';
+        status.className="pass-message";
+        const warning=text=>{status.className="pass-message pass-error";status.textContent=text;};
+        result.classList.add("pass-result");
+        form.append(el("strong","",e.title+" · "+times(s)),camera,video,el("span","pass-divider","or enter a pass code"),code,lookup,status,result);
     }
-    async function showReviews(e){
-        open("Event reviews");
-        const list=el("div","review-list","Loading reviews…");
-        form.append(el("strong","",e.title),list);
+    async function showReviews(e,list){
+        list.textContent="Loading reviews…";
         try{
             const {data}=await api.get(url(e)+"/reviews");
             if(!data.length){list.textContent="No reviews yet.";return;}
@@ -288,15 +540,30 @@
                 item.append(el("strong","",review.rating+" / 5  "),el("span","tone "+review.sentiment,review.sentiment),el("p","",review.feedback));
                 list.append(item);
             }
-        }catch{list.textContent="Could not load reviews. Close and try again.";}
+        }catch{list.textContent="Could not load reviews. Reselect the event to retry.";}
     }
     $("close").onclick=close;
-    dialog.oncancel=event=>{if(busy)event.preventDefault();};
+    let parentScreen=null;
+    function goBack(){
+        if(busy)return;
+        if(parentScreen)parentScreen();
+        else close();
+    }
+    const back=btn("← Back",goBack);
+    back.hidden=true;
+    $("heading").before(back);
+    dialog.oncancel=event=>{
+        if(busy||parentScreen){event.preventDefault();goBack();}
+    };
     function open(title){
+        parentScreen=null;back.hidden=true;
         $("heading").textContent=title;
         form.replaceChildren();
         form.onsubmit=e=>e.preventDefault();
-        dialog.showModal();
+        form.onclick=form.onkeydown=form.oninput=dialog.onpointerdown=form.onfocusin=null;
+        if(!dialog.open)dialog.showModal();
+        dialog.scrollTop=0;
+        $("close").focus({preventScroll:true});
     }
     function field(label,key,type="text",value="",required=true,max=150) {
         const wrap=el("label","",label);
@@ -316,14 +583,14 @@
         error.setAttribute("role","alert");
         const actions=el("div","actions"),submit=el("button","rh-btn rh-btn-"+(danger?"danger":"primary"),label);
         submit.type="submit";
-        actions.append(btn("Cancel",close),submit);
+        actions.append(btn("Cancel",goBack),submit);
         form.append(error,actions);
         form.oninput=()=>error.hidden=true;
         form.onsubmit=async event=>{
             event.preventDefault();
             if(busy) return;
             const data=Object.fromEntries(new FormData(form));
-            const controls=[...form.elements,$("close")];
+            const controls=[...form.elements,$("close"),back];
             const disabled=controls.map(c=>c.disabled);
             controls.forEach(c=>c.disabled=true);
             busy=true;
@@ -353,6 +620,7 @@
     function eventForm(e){
         open(e?"Edit event":"Create event");
         const eventTitle=field("Event title","title","text",e?.title);
+        eventTitle.placeholder="e.g. Community food drive";
         const eventDate=field("Event date","event_date","date",e?.event_date);
         const pair=el("div","event-pair");form.prepend(pair);pair.append(eventTitle.parentElement,eventDate.parentElement);
         const [address,coords]=(e?.location||"").split(" | GPS: ");
@@ -483,14 +751,107 @@
             return response;
         });
     }
+    function shiftTimes(s){
+        const row=el("div","time-row"), hint=el("p","time-hint"), picker=el("div","digit-picker");
+        hint.setAttribute("role","status");
+        hint.id="time-feedback";
+        picker.hidden=true;
+        let owner;
+        const pad=n=>String(n).padStart(2,"0");
+        const fields=[];
+        function hide(){
+            owner?.setAttribute("aria-expanded","false");
+            owner=null;
+            picker.hidden=true;
+        }
+        function part(group,label,minute,value){
+            const slot=el("div","time-part"),input=el("input");
+            const title=label+(minute?" minute":" hour");
+            Object.assign(input,{type:"text",inputMode:"numeric",maxLength:2,required:true,placeholder:minute?"MM":"HH",value:value||"",autocomplete:"off"});
+            input.setAttribute("aria-label",title);
+            input.setAttribute("aria-describedby",hint.id);
+            const toggle=btn("",show);
+            toggle.className="pick-digit";
+            toggle.setAttribute("aria-label","Choose "+title.toLowerCase());
+            toggle.setAttribute("aria-expanded","false");
+            function show(){
+                if(owner===toggle){hide();return;}
+                hide();
+                owner=toggle;
+                toggle.setAttribute("aria-expanded","true");
+                picker.replaceChildren(el("strong","",title));
+                picker.hidden=false;
+                for(let i=0;i<(minute?60:24);i+=minute?5:1){
+                    const b=btn(pad(i),()=>{
+                        input.value=pad(i);hide();input.focus();input.select();
+                        input.dispatchEvent(new Event("input",{bubbles:true}));
+                    });
+                    b.className="digit-option";
+                    b.setAttribute("aria-pressed",String(input.value!==""&&+input.value===i));
+                    picker.append(b);
+                }
+                (picker.querySelector('[aria-pressed="true"]')||picker.querySelector("button")).focus();
+            }
+            input.onfocus=()=>input.select();
+            input.oninput=()=>{hide();validate();};
+            input.onblur=()=>{if(/^\d$/.test(input.value))input.value=pad(input.value);validate();};
+            input.onkeydown=ev=>{if(ev.key==="ArrowDown"){ev.preventDefault();show();}};
+            slot.append(input,toggle);group.append(slot);fields.push(input);
+        }
+        for(const [label,value] of [["Start",s?.start_time],["End",s?.end_time]]){
+            const group=el("fieldset","time-group");
+            group.append(el("legend","",label));
+            const digits=el("div","time-digits");
+            part(digits,label,false,value?.slice(0,2));digits.append(el("b","",":"));
+            part(digits,label,true,value?.slice(3,5));
+            group.append(digits);row.append(group);
+        }
+        const capacity=field("Capacity","capacity","number",s?.capacity||1);
+        capacity.min=Math.max(1,s?.assignments.length||0);
+        row.append(capacity.parentElement);
+        row.append(picker);
+        form.append(row,hint);
+        dialog.onpointerdown=ev=>{if(owner&&!picker.contains(ev.target)&&!ev.target.closest(".pick-digit"))hide();};
+        form.onfocusin=ev=>{if(owner&&!picker.contains(ev.target)&&ev.target!==owner)hide();};
+        form.onclick=ev=>{if(!picker.contains(ev.target)&&!ev.target.closest(".pick-digit"))hide();};
+        form.onkeydown=ev=>{
+            if(!owner)return;
+            if(ev.key==="Escape"||ev.key==="Tab"){
+                const trigger=owner;
+                if(ev.key==="Escape")ev.preventDefault();
+                hide();trigger.focus();
+            }
+        };
+        function validate(){
+            const values=fields.map(x=>x.value);
+            let error="";
+            fields.forEach((x,i)=>{
+                const invalid=x.value!==""&&(!/^\d{1,2}$/.test(x.value)||+x.value>(i%2?59:23));
+                x.setCustomValidity(invalid?"Enter "+(i%2?"00–59 minutes.":"00–23 hours."):"");
+                if(invalid&&!error)error=x.validationMessage;
+            });
+            const duration=60*(+values[2]-values[0])+(+values[3]-values[1]);
+            const ready=values.every(Boolean);
+            if(!error&&ready&&duration<=0){
+                error="End time must be after start time on the same day.";
+                fields[2].setCustomValidity(error);
+            }
+            hint.classList.toggle("invalid",!!error);
+            hint.textContent=error||(ready?"Duration · "+(Math.floor(duration/60)?Math.floor(duration/60)+" h ":"")+(duration%60?duration%60+" min":"")+" · Beirut time":"24-hour Beirut time · Choose a value or type exact minutes.");
+            return ready&&!error?{start_time:pad(values[0])+":"+pad(values[1]),end_time:pad(values[2])+":"+pad(values[3])}:null;
+        }
+        validate();
+        return validate;
+    }
     async function shiftForm(e,s){
         open(s?"Edit shift":"Add shift");
         form.append(el("p","",e.title+" · "+format(e)));
-        field("Start","start_time","time",s?.start_time.slice(0,5));
-        field("End (same day)","end_time","time",s?.end_time.slice(0,5));
-        field("Volunteer capacity","capacity","number",s?.capacity||1).min=Math.max(1,s?.assignments.length||0);
+        const readTimes=shiftTimes(s);
         const section=el("fieldset","target-skills"),caption=el("legend","","Skills needed");
-        section.append(caption,el("p","","Optional. Matching skills improve the score. Staff can still select a partial match."));
+        const search=el("input","rh-input");
+        search.type="search";search.placeholder="Search optional skills";search.setAttribute("aria-label","Search shift skills");
+        search.onkeydown=ev=>{if(ev.key==="Enter")ev.preventDefault();};
+        section.append(caption,search);
         const options=el("div","skill-options","Loading skills…");
         section.append(options);form.append(section);
         try{
@@ -503,22 +864,36 @@
                 input.checked=!!s?.targetSkills?.some(t=>t.skill_id===skill.skill_id);
                 label.append(input,document.createTextNode(skill.skill_name));options.append(label);
             }
+            const empty=el("p","","No matching skills.");
+            empty.hidden=true;section.append(empty);
+            const count=()=>caption.textContent="Skills needed · "+options.querySelectorAll(":checked").length+" selected";
+            options.onchange=count;count();
+            search.oninput=()=>{
+                const term=search.value.trim().toLowerCase();
+                for(const label of options.children)label.hidden=!label.textContent.toLowerCase().includes(term);
+                empty.hidden=!data.length||!!options.querySelector("label:not([hidden])");
+            };
             save(s?"Save shift":"Add shift",data=>{
+                const times=readTimes();
+                if(!times)throw Error("Check the start and end times.");
+                Object.assign(data,times);
                 data.capacity=Number(data.capacity);
                 data.skill_ids=[...options.querySelectorAll("input:checked")].map(i=>Number(i.value));
                 return s?api.put(shifts(e)+"/"+s.shift_id,data):api.post(shifts(e),data);
             });
         }catch(err){options.textContent=err.message+" Reopen to retry.";}
     }
-    async function assign(e,s){
-        open("Assign volunteer");
+    async function assign(e,s,exclude){
+        open(exclude?"Choose a replacement":"Assign volunteer");
         const heading=el("p","",e.title+" · "+format(e)+" · "+times(s));
         const loading=el("p","","Checking availability and skills…");
         form.append(heading,loading);
         try{
-            const {data:{targets,people}}=await api.get(shifts(e)+"/"+s.shift_id+"/suggestions");
+            const {data:{targets,people:allPeople}}=await api.get(shifts(e)+"/"+s.shift_id+"/suggestions");
             if(!dialog.open||!form.contains(loading))return;
             loading.remove();
+            const unavailable=new Set(requestRows.filter(r=>r.status==="approved"&&r.shift_id===s.shift_id).map(r=>r.volunteer_id));
+            const people=allPeople.filter(p=>!exclude||(p.volunteer_id!==exclude&&!unavailable.has(p.volunteer_id)));
             if(!people.length){form.append(el("p","","No eligible volunteers. Check the roster and availability."));return;}
             const summary=el("details","score-info");
             summary.append(el("summary","","How scores work"),el("p","",
@@ -543,13 +918,16 @@
                     const row=btn("",()=>{
                         selected=p;submit.disabled=false;
                         for(const b of choices.children)b.setAttribute("aria-pressed",String(b===row));
-                        choice.textContent=p.name+(p.state==="Unknown"?" · Confirm availability with them.":" · Available for this shift");
+                        choice.textContent="Selected · "+p.name+(p.state==="Unknown"?" · Confirm availability with them.":" · Available for this shift");
                     });
                     row.className="match-row";row.setAttribute("aria-pressed","false");
                     const title=el("span","match-title");
                     title.append(el("strong","",p.name),el("strong","score",p.score+"/100"));
                     row.append(title,el("small","",p.email),el("span",p.state==="Available"?"known":"",p.state==="Unknown"?"Availability unknown":"Available"));
-                    if(targets.length)row.append(el("span","","Skills "+p.matched.length+"/"+targets.length+(p.matched.length?" · "+p.matched.join(", "):"")));
+                    title.lastChild.classList.add(p.score>=75?"high":p.score>=50?"medium":"low");
+                    const missing=targets.filter(t=>!p.matched.includes(t));
+                    if(p.matched.length)row.append(el("small","matched","Matched · "+p.matched.join(", ")));
+                    if(missing.length)row.append(el("small","missing","Missing · "+missing.join(", ")));
                     row.append(el("small","",p.experience+" relevant past shifts · "+p.load+" shifts in 7 days"));
                     choices.append(row);
                 }
@@ -557,6 +935,7 @@
             search.addEventListener("input",draw);draw();
         }catch(err){if(form.contains(heading))heading.textContent=err.message;loading.remove();}
     }
+    if(query.get("status")==="upcoming")$("status").value="Upcoming";
     $("create").onclick=()=>eventForm();
     $("search").oninput=()=>{dayFilter="";render();};
     $("status").onchange=()=>{dayFilter="";render();};

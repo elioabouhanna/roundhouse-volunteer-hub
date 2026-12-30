@@ -49,3 +49,9 @@ test("Stale sign-in returns a fresh form",()=>{
     const req={method:"POST",path:"/auth/login",get:()=>undefined};
     assert.deepEqual(requireCsrf(req,{redirect:(...args)=>args},assert.fail),[303,"/login?error=expired"]);
 });
+
+test("Confirmed absence must be undone before recording shift hours",async t=>{
+ mock(t);
+ db.ShiftAssignment.findOne.mock.mockImplementation(async()=>({absent_at:new Date()}));
+ assert.equal(await call({shift_id:2}),409);
+});

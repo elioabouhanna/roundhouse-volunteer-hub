@@ -67,6 +67,7 @@ async function write(req){
                 shift_id:data.shift_id,volunteer_id:data.volunteer_id
             }});
             requireValue(shift && assigned,"This volunteer is not on the shift roster.",409);
+            requireValue(!assigned.absent_at,"Undo the confirmed absence in Events & Shifts first.",409);
         }
         const person=await Volunteer.findByPk(data.volunteer_id,lock);
         requireValue(person,"Volunteer not found.",404);

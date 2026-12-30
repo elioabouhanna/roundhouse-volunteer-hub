@@ -26,16 +26,26 @@
 <p class="rh-page-description">Share updates with staff and volunteers.</p></div>
 <button class="rh-btn rh-btn-primary" id="compose">＋ New announcement</button></div>
 <section class="rh-card">
-<header class="rh-card-header"><input id="find" class="rh-input" type="search" aria-label="Search announcements" placeholder="Search updates or authors"></header>
-<div id="feed" aria-live="polite">Loading updates…</div></section>
+<header class="rh-card-header filters"><input id="find" class="rh-input" type="search" aria-label="Search announcements" placeholder="Search title, message or author">
+<label>From<input type="date" class="rh-input" id="from"></label>
+<label>To<input type="date" class="rh-input" id="to"></label>
+<select class="rh-select" id="order" aria-label="Publication order"><option value="new">Newest first</option><option value="old">Oldest first</option></select>
+<button id="clear" class="rh-btn rh-btn-secondary">Clear</button></header>
+<div id="feed" aria-live="polite">Loading updates…</div>
+<footer id="pages" hidden><span id="range"></span><select class="rh-select" id="limit" aria-label="Rows per page"><option value="10">10 per page</option><option value="25">25 per page</option><option value="50">50 per page</option></select>
+<button id="prev" class="rh-btn rh-btn-secondary" aria-label="Previous page">‹</button><span id="page"></span><button id="next" class="rh-btn rh-btn-secondary" aria-label="Next page">›</button></footer></section>
+<dialog id="manage" aria-labelledby="which"><header class="rh-card-header"><h2 class="rh-card-title" id="which"></h2><button id="exit" aria-label="Close" class="rh-btn-icon">×</button></header>
+<div class="menu"><button class="rh-btn rh-btn-secondary" id="pin">Pin</button><button class="rh-btn rh-btn-secondary" id="edit">Edit</button><button class="rh-btn rh-btn-ghost remove" id="remove">Remove</button></div>
+<p id="pinError" role="alert" hidden></p></dialog>
 <dialog id="panel" aria-labelledby="heading">
 <header class="rh-card-header"><h2 id="heading"></h2><button type="button" class="rh-btn-icon" id="close" aria-label="Close">×</button></header>
 <form id="form">
 <div id="fields">
-<label>Title<input id="subject" class="rh-input" required maxlength="150"></label>
-<label>Message<textarea class="rh-input" id="message" rows="6" required maxlength="5000"></textarea></label>
+<label><span>Title <small id="tc"></small></span><input id="subject" class="rh-input" required maxlength="150"></label>
+<label><span>Message <small id="mc"></small></span><textarea class="rh-input" id="message" rows="6" required maxlength="5000"></textarea></label>
+<label id="pinLabel"><input type="checkbox" id="important"> Pin to the top for everyone</label>
 </div>
-<p id="note"></p><p id="issue" class="rh-alert rh-alert-danger" role="alert" hidden></p>
-<div class="buttons"><button type="button" id="cancel" class="rh-btn rh-btn-secondary">Cancel</button>
+<div id="preview" hidden></div><p id="note"></p><p id="issue" class="rh-alert rh-alert-danger" role="alert" hidden></p>
+<div class="buttons"><button type="button" id="inspect" class="rh-btn rh-btn-secondary">Preview</button><button type="button" id="cancel" class="rh-btn rh-btn-secondary">Cancel</button>
 <button id="save" class="rh-btn rh-btn-primary">Publish</button></div></form>
 </dialog></main></div></div></body></html>

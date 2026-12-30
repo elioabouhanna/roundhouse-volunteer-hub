@@ -186,9 +186,13 @@ app.use(session({
 // ======================================================
 
 app.use(requireCsrf);
+const inbox=require("./controllers/inbox");
+const inboxAuth=require("./middleware/authMiddleware").requireAuth;
+app.get("/api/inbox",inboxAuth,inbox.list);
+app.put("/api/inbox",inboxAuth,inbox.read);
 app.use("/vendor/leaflet",express.static(path.join(__dirname,"node_modules/leaflet/dist"),{index:false}));
 app.use("/api/announcements",require("./routes/announcementRoutes"));
-for(const page of ["announcements","account"]){
+for(const page of ["announcements","account","analytics"]){
     app.get("/"+page,requireStaff,(req,res)=>sendPageWithCsrf(req,res,page+".html"));
 }
 app.use("/api/hours", require("./routes/hourRoutes"));
@@ -389,6 +393,17 @@ const attendance=require("./controllers/attendance");
 app.get("/vendor/jsqr.js",requireStaff,(req,res)=>res.sendFile(require.resolve("jsqr")));
 app.post("/api/portal/pass/:id",requireVolunteer,attendance.issue);
 app.post("/api/attendance/:id",requireStaff,attendance.scan);
+const insights=require("./controllers/attendanceInsights");
+app.get("/api/staff/overview",requireStaff,require("./controllers/overview").overview);
+app.get("/api/staff/reports",requireStaff,require("./controllers/reports").get);
+app.get("/api/attendance-summary",requireStaff,insights.staff);
+app.get("/api/portal/attendance-summary",requireVolunteer,insights.mine);
+app.put("/api/attendance-mark/:id",requireStaff,insights.mark);
+const requests=require("./controllers/cancellations");
+app.get("/api/portal/cancellations",requireVolunteer,requests.mine);
+app.post("/api/portal/cancellations/:id",requireVolunteer,requests.create);
+app.get("/api/cancellations",requireStaff,requests.list);
+app.put("/api/cancellations/:id",requireStaff,requests.decide);
 const reviews=require("./controllers/reviews");
 app.get("/api/review-summary",requireStaff,reviews.summary);
 app.get("/api/portal/reviews",requireVolunteer,reviews.mine);
@@ -399,6 +414,13 @@ const matching=require("./controllers/matchingController");
 app.get("/api/portal/availability",requireVolunteer,matching.mine);
 app.put("/api/portal/availability",requireVolunteer,matching.save);
 app.get("/api/availability/:person",requireStaff,matching.staff);
+app.get("/api/portal/certificate.pdf",requireVolunteer,require("./controllers/certificate").download);
+const volunteerPasswordLimit=require("express-rate-limit").rateLimit({
+    windowMs:15*60*1000,limit:8,standardHeaders:true,legacyHeaders:false,
+    keyGenerator:req=>String(req.session.userId),
+    message:{success:false,message:"Too many attempts. Try again in 15 minutes."}
+});
+app.put("/api/portal/password",requireVolunteer,volunteerPasswordLimit,require("./controllers/portalController").password);
 app.get("/api/portal/me",requireVolunteer,require("./controllers/portalController").me);
 app.get(["/volunteer","/volunteer/availability","/volunteer/shifts","/volunteer/hours","/volunteer/announcements","/volunteer/profile"],
     requireVolunteer,(req,res)=>sendPageWithCsrf(req,res,"portal.html"));
@@ -424,6 +446,7 @@ app.get("/api/health", (req, res) => {
 
 module.exports = app;
 if (require.main === module) app.listen(PORT, () => {
+    require("./utils/reminders").start();
     calendar.tick();setInterval(calendar.tick,60000).unref();
 
     console.log(

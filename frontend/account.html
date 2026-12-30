@@ -25,17 +25,26 @@
 <header id="rh-topbar" class="rh-topbar"></header>
 <main class="rh-content"><div class="rh-page-header"><div><h1 class="rh-page-title">My Account</h1>
 <p class="rh-page-description">Manage your staff profile and sign-in settings.</p></div></div>
+<section class="identity rh-card"><span class="rh-avatar" id="initials"></span><div><h2 id="nameplate">Staff account</h2><span id="address"></span></div><span class="rh-badge rh-badge-primary">Staff</span></section>
 <div class="settings">
 <section class="rh-card"><header class="rh-card-header"><h2 class="rh-card-title" data-symbol="volunteers">Staff profile</h2></header>
 <form id="profile" class="rh-card-body">
 <label>Display name<input class="rh-input" name="name" id="display" maxlength="100" required autocomplete="name"></label>
 <label>Sign-in email<input class="rh-input" id="email" readonly></label>
 <p role="alert" hidden></p><button type="submit" class="rh-btn rh-btn-primary" disabled>Save changes</button></form></section>
-<section class="rh-card"><header class="rh-card-header"><h2 class="rh-card-title" data-symbol="settings">Change password</h2></header>
+<section class="rh-card"><header class="rh-card-header"><h2 class="rh-card-title" data-symbol="settings">Sign-in security</h2></header>
+<div class="rh-card-body security-copy"><strong>Password</strong>
+<p>Use at least 12 characters and no more than 72 bytes.</p>
+<p>Changing your password signs you out on all devices.</p>
+<button id="change" class="rh-btn rh-btn-secondary" disabled>Change password</button></div></section>
+<dialog id="passwordPanel" aria-labelledby="pwTitle"><header class="rh-card-header"><h2 class="rh-card-title" id="pwTitle">Change password</h2><button class="rh-btn-icon" aria-label="Close" id="dismiss">×</button></header>
 <form id="security" class="rh-card-body">
 <label>Current password<input class="rh-input" type="password" required name="current" autocomplete="current-password"></label>
 <label>New password<input class="rh-input" type="password" required minlength="12" name="password" autocomplete="new-password"></label>
 <label>Confirm new password<input class="rh-input" type="password" required minlength="12" name="confirm" autocomplete="new-password"></label>
-<small>Use at least 12 characters, up to 72 bytes. Changing your password signs you out on all devices.</small>
-<p role="alert" hidden></p><button type="submit" class="rh-btn rh-btn-primary" disabled>Change password</button>
-</form></section></div></main></div></div></body></html>
+<div class="checks" aria-live="polite"><span id="length">At least 12 characters</span><span id="bytes">Up to 72 bytes</span><span id="match">Passwords match</span></div>
+<p role="alert" hidden></p><div class="buttons"><button type="button" id="cancel" class="rh-btn rh-btn-secondary">Cancel</button><button type="submit" class="rh-btn rh-btn-primary" disabled>Continue</button></div>
+</form>
+<div class="rh-card-body" id="confirmPanel" hidden><p>Changing your password will sign you out on all devices. Sign in again with your new password.</p>
+<div class="buttons"><button class="rh-btn rh-btn-secondary" id="back">← Back</button><button class="rh-btn rh-btn-primary" id="commit">Change password and sign out</button></div></div>
+</dialog></div></main></div></div></body></html>

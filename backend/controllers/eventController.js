@@ -46,7 +46,7 @@ function endpoint(fn,created=false) {
 
 exports.list=endpoint(async()=>Event.findAll({
     include:[{model:Shift,as:"shifts",include:[{model:VolunteerHour,as:"hours",separate:true,attributes:["shift_id","volunteer_id","hours"]},{model:require("../models").Skill,as:"targetSkills",attributes:["skill_id","skill_name"],through:{attributes:[]}},{
-        model:ShiftAssignment,as:"assignments",attributes:["volunteer_id","assignment_id","arrival_ms","departure_ms"],
+        model:ShiftAssignment,as:"assignments",attributes:["volunteer_id","assignment_id","absent_at","arrival_ms","departure_ms"],
         include:[{model:Volunteer,as:"volunteer",attributes:["volunteer_id","first_name","last_name","status"]}]
     }]}],
     order:[["event_date","ASC"],["event_id","ASC"],[{model:Shift,as:"shifts"},"start_time","ASC"]]
@@ -116,6 +116,11 @@ async function rosterNotice(record,event,kind,transaction,shift){
 exports.edit=mutate(async ({event,body,lock,transaction})=>{
     const changes=eventData(body);
     const cancelled=event.status!=="cancelled"&&changes.status==="cancelled";
+    if(event.status==="completed"&&changes.status==="upcoming"){
+        const shifts=await event.getShifts({transaction,attributes:["shift_id"]});
+        const marked=await ShiftAssignment.findAll({where:{shift_id:shifts.map(s=>s.shift_id),absent_at:{[Op.ne]:null}},limit:1,transaction});
+        check(!marked.some(r=>r.absent_at),"Undo confirmed absences before reopening this event.",409);
+    }
     const changed=changes.status==="upcoming"&&Object.keys(changes).some(k=>changes[k]!==event[k]);
     const recheck=changes.status!=="cancelled" &&
         (changes.event_date!==event.event_date || event.status==="cancelled" ||
@@ -180,7 +185,7 @@ exports.remove=mutate(async ({event,shift,req,transaction})=>{
 });
 
 async function protectHours(where,transaction){
-    const present=await ShiftAssignment.findAll({where:{...where,arrival_ms:{[Op.ne]:null}},attributes:["assignment_id"],limit:1,transaction});
+    const present=await ShiftAssignment.findAll({where:{...where,[Op.or]:[{arrival_ms:{[Op.ne]:null}},{absent_at:{[Op.ne]:null}}]},attributes:["assignment_id"],limit:1,transaction});
     check(!present.length,"This assignment has attendance records. Its time, date and roster are protected.",409);
     const linked=await VolunteerHour.findOne({where,transaction});
     check(!linked,"Recorded hours are linked to this shift. Review them in Volunteer Hours first.",409);

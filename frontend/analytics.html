@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <meta name="csrf-token"
+          content="__CSRF_TOKEN__">
+
+    <title>Analytics &amp; Reports | Roundhouse Volunteer Hub</title>
+
+
+    <!-- Typography -->
+
+    <link rel="preconnect"
+          href="https://fonts.googleapis.com">
+
+    <link rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
+
+
+    <!-- Shared stylesheets -->
+
+    <link rel="stylesheet"
+          href="/assets/css/app.css">
+
+    <link rel="stylesheet"
+          href="/assets/css/navigation.css">
+
+
+    <!-- Shared navigation -->
+
+    <script src="/assets/js/navigation.js"
+            defer></script>
+
+
+    <!-- Dashboard-specific styles -->
+
+    <link rel="stylesheet" href="/assets/css/notifications.css">
+    <link rel="stylesheet" href="/assets/css/dashboard.css">
+
+<link rel="stylesheet" href="/assets/css/workspace.css">
+<link rel="stylesheet" href="/assets/css/overview.css">
+<link rel="stylesheet" href="/assets/css/attendanceInsights.css">
+<link rel="stylesheet" href="/assets/css/reports.css">
+</head>
+
+
+<body>
+
+    <div class="rh-layout">
+
+
+        <!-- ==========================================
+             SHARED SIDEBAR
+             ========================================== -->
+
+        <aside id="rh-sidebar"
+               class="rh-sidebar"></aside>
+
+
+        <!-- ==========================================
+             MAIN APPLICATION
+             ========================================== -->
+
+        <div class="rh-main">
+
+
+            <!-- Shared top navigation -->
+
+            <header id="rh-topbar"
+                    class="rh-topbar"></header>
+
+
+            <main class="rh-content overview" id="staff-analytics">
+ <div class="rh-page-header"><h1 class="rh-page-title">Analytics &amp; Reports</h1>
+ <button id="reports-open" type="button">Reports &amp; exports</button></div>
+ <div id="overview-error" role="alert" hidden>Participation and staffing unavailable. <button type="button">Retry</button></div>
+ <div class="overview-columns">
+  <section class="rh-card">
+   <header><h2>Volunteer activity</h2><select class="rh-select" aria-label="Activity measure" id="measure"><option value="hours">Hours</option><option value="people">Volunteers</option></select></header>
+   <div id="activity" aria-live="polite">Loading activity…</div>
+  </section>
+  <section class="rh-card"><header><h2>Upcoming staffing</h2></header><div id="coverage">Loading staffing…</div></section>
+ </div>
+ <div id="insights"></div>
+</main></div></div>
+<script defer src="/assets/js/api.js"></script>
+<script defer src="/assets/js/notifications.js"></script>
+<script defer src="/assets/js/staffAccount.js"></script>
+<script defer src="/assets/js/attendanceInsights.js"></script>
+<script defer src="/assets/js/pages/dashboard.js"></script>
+<dialog id="reports" aria-labelledby="report-heading">
+ <header><h2 id="report-heading">Reports &amp; exports</h2><button type="button" id="reports-close" aria-label="Close reports">×</button></header>
+ <form id="report-controls">
+ <label>Report<select name="kind"><option value="hours">Volunteer hours</option><option value="events">Event staffing</option><option value="attendance">Shift attendance</option></select></label>
+ <label>From<input type="date" name="from"></label>
+ <label>Through<input type="date" name="to"></label>
+ <button type="reset">All dates</button>
+ </form>
+ <p id="report-description"></p>
+ <div class="report-scroll"><table id="report-table"></table></div>
+ <footer><span id="report-status" role="status"></span><button data-export="csv" disabled>Download CSV</button><button data-export="pdf" disabled>Download PDF</button></footer>
+</dialog>
+<script defer src="/assets/js/pages/reports.js"></script></body>
+
+</html>

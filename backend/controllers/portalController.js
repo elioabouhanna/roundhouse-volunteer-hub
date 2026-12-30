@@ -18,11 +18,13 @@ exports.me=async(req,res)=>{
         });
         if(!profile)return res.status(403).json({success:false,message:"Account unavailable."});
         const [assignments,hours]=await Promise.all([
-            ShiftAssignment.findAll({where,attributes:["assignment_id"],include:[shift()]}),
-            VolunteerHour.findAll({where,attributes:["shift_id","hours_date","hours"],include:[shift()],
+            ShiftAssignment.findAll({where,attributes:["assignment_id","absent_at","arrival_ms","departure_ms"],include:[shift()]}),
+            VolunteerHour.findAll({where,attributes:["hours_id","shift_id","hours_date","hours"],include:[shift()],
                 order:[["hours_date","DESC"],["hours_id","DESC"]]})
         ]);
-        return res.json({success:true,data:{profile,shifts:assignments.map(a=>a.shift).filter(s=>s?.event).map(s=>{
+        const address=(process.env.VOLUNTEER_CONTACT_EMAIL||"").trim();
+        const contact=/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(address)?address:null;
+        return res.json({success:true,data:{profile,contact,shifts:assignments.map(a=>a.shift?{...(a.shift.toJSON?.()||a.shift),assignment_id:a.assignment_id,absent:Boolean(a.absent_at),arrival_ms:a.arrival_ms,departure_ms:a.departure_ms}:null).filter(s=>s?.event).map(s=>{
             if(s.event.status!=="upcoming")return s;
             try{
                 const {calendar,ics}=require("../utils/shiftEmail").message(s.event,s,{});
@@ -32,4 +34,34 @@ exports.me=async(req,res)=>{
     }catch{
         return res.status(500).json({success:false,message:"Could not load your records. Please try again."});
     }
+};
+
+const bcrypt=require("bcrypt");
+const {VolunteerAccount}=require("../models");
+const {createPasswordFingerprint}=require("../utils/passwordFingerprint");
+exports.password=async(req,res)=>{
+    res.set("Cache-Control","no-store");
+    const fail=(code,message)=>res.status(code).json({success:false,message});
+    const session=req.session;
+    if(session?.role!=="volunteer"||!session.userId||!session.volunteerId||!session.passwordFingerprint)
+        return fail(403,"Volunteer access required.");
+    const {current,password,confirm}=req.body||{};
+    if(typeof current!=="string"||!current||Buffer.byteLength(current)>72||
+        typeof password!=="string"||[...password.trim()].length<12||Buffer.byteLength(password)>72||password!==confirm)
+        return fail(400,"Enter your current password and matching new passwords of at least 12 characters and up to 72 bytes.");
+    try{
+        const where={account_id:session.userId,volunteer_id:session.volunteerId};
+        const account=await VolunteerAccount.findOne({where,attributes:["password_hash"]});
+        if(!account||createPasswordFingerprint(account.password_hash)!==session.passwordFingerprint)
+            return fail(401,"Sign in again.");
+        if(!await bcrypt.compare(current,account.password_hash))return fail(403,"Check your current password.");
+        if(await bcrypt.compare(password,account.password_hash))return fail(400,"Choose a different password.");
+        const hash=await bcrypt.hash(password,12);
+        const [changed]=await VolunteerAccount.update({password_hash:hash},{where:{...where,password_hash:account.password_hash}});
+        if(!changed)return fail(409,"Your account changed. Sign in again.");
+        session.destroy(()=>{
+            res.clearCookie("connect.sid",{path:"/"});
+            res.json({success:true,message:"Password changed. Sign in again."});
+        });
+    }catch{return fail(500,"Could not update the password. Please try again.");}
 };

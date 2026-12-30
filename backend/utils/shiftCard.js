@@ -4,10 +4,10 @@ const escapeHtml = value => String(value).replace(/[&<>"']/g, c =>
 
 module.exports = function shiftCard({kind,title,name,date,time,venue,details,map,calendar}) {
   const h = escapeHtml;
-  const closed = ["cancelled","removed"].includes(kind);
-  const heading = {assigned:"Shift assigned", updated:"Shift updated",
+  const closed = ["cancelled","removed","approved"].includes(kind);
+  const heading = {approved:"Cancellation approved",rejected:"Cancellation declined",reminder:"Shift reminder",assigned:"Shift assigned", updated:"Shift updated",
     cancelled:"Event cancelled", removed:"Assignment removed"}[kind];
-  const intro = {assigned:"You’re on the team for this shift.",
+  const intro = {approved:"Staff approved your request. You no longer need to attend this shift.",rejected:"Staff declined your cancellation request. You are still scheduled. Please reply if you cannot attend.",reminder:"Your shift starts within 24 hours. Please check the meeting point and allow time to get there.",assigned:"You’re on the team for this shift.",
     updated:"Your shift details have changed. Please check the new details below.",
     cancelled:"This event has been cancelled. You don’t need to attend.",
     removed:"You’re no longer scheduled for this shift."}[kind];

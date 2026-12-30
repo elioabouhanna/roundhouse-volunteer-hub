@@ -15,6 +15,7 @@
 <script defer src="/assets/js/staffAccount.js"></script>
 <script defer src="/assets/js/pages/directory.js"></script>
 <link rel="stylesheet" href="/assets/css/workspace.css">
+<link rel="stylesheet" href="/assets/css/skills.css">
 </head>
 <body data-page="skills">
 <div class="rh-layout">
@@ -32,12 +33,13 @@
       <input type="search" id="search" maxlength="250" aria-label="Search skills" placeholder="Search skills"></label>
 
       <button type="button" id="clear" class="rh-btn rh-btn-ghost">Clear</button>
+      <strong id="skill-total"></strong>
     </form>
     <div id="results"></div>
     <footer class="rh-card-footer">
       <span id="summary" role="status"></span>
       <div class="pager">
-        <select id="limit" aria-label="Rows per page"><option value="10">10 per page</option><option value="25">25 per page</option><option value="50">50 per page</option></select>
+        <select id="limit" aria-label="Rows per page"><option value="10">10 per page</option><option selected value="25">25 per page</option><option value="50">50 per page</option></select>
         <button class="rh-btn rh-btn-secondary rh-btn-sm" id="previous" aria-label="Previous page">‹</button>
         <span id="number"></span>
         <button class="rh-btn rh-btn-secondary rh-btn-sm" id="next" aria-label="Next page">›</button>

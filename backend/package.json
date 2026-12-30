@@ -23,6 +23,7 @@
     "moment-timezone": "^0.6.6",
     "mysql2": "^3.24.5",
     "nodemailer": "^11.4.1",
+    "pdfkit": "0.21.0",
     "qrcode": "^1.5.4",
     "sequelize": "^6.37.8"
   },

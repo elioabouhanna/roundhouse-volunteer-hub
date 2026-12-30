@@ -1,449 +1,72 @@
 "use strict";
-
-        const getElement =
-            id => document.getElementById(id);
-
-
-        // ============================================
-        // GREETING AND DATE
-        // ============================================
-
-        function initializeGreeting() {
-
-            const now = new Date();
-
-            const hour = now.getHours();
-
-            let greeting;
-
-
-            if (hour < 12) {
-
-                greeting = "Good morning";
-
-            } else if (hour < 18) {
-
-                greeting = "Good afternoon";
-
-            } else {
-
-                greeting = "Good evening";
-
-            }
-
-
-            getElement(
-                "dashboard-greeting"
-            ).textContent = greeting;
-
-
-            getElement(
-                "dashboard-date"
-            ).textContent = now.toLocaleDateString(
-                "en-GB",
-                {
-                    weekday: "long",
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric"
-                }
-            );
-
-
-            getElement(
-                "current-year"
-            ).textContent = now.getFullYear();
-
-        }
-
-
-        // ============================================
-        // API REQUESTS
-        // ============================================
-
-        async function fetchData(url) {
-
-            const response = await fetch(url, {
-
-                method: "GET",
-
-                credentials: "same-origin",
-
-                cache: "no-store",
-
-                headers: {
-                    "Accept": "application/json"
-                }
-
-            });
-
-
-            if (
-                response.redirected ||
-                response.status === 401
-            ) {
-
-                window.location.replace("/login");
-
-                throw new Error(
-                    "Authentication required."
-                );
-
-            }
-
-
-            if (!response.ok) {
-
-                throw new Error(
-                    "Unable to load dashboard information."
-                );
-
-            }
-
-
-            const result = await response.json();
-
-
-            if (
-                !result.success ||
-                !Array.isArray(result.data)
-            ) {
-
-                throw new Error(
-                    "Invalid server response."
-                );
-
-            }
-
-
-            return result.data;
-
-        }
-
-
-        // ============================================
-        // VOLUNTEER STATISTICS
-        // ============================================
-
-        function displayVolunteerStatistics(volunteers) {
-
-            const activeVolunteers =
-                volunteers.filter(
-                    volunteer =>
-                        volunteer.status === "active"
-                );
-
-
-            const accounts =
-                volunteers.filter(
-                    volunteer =>
-                        volunteer.has_account === true
-                );
-
-
-            getElement(
-                "total-volunteers"
-            ).textContent =
-                volunteers.length.toLocaleString();
-
-
-            getElement(
-                "active-volunteers"
-            ).textContent =
-                activeVolunteers.length.toLocaleString();
-
-
-            getElement(
-                "volunteer-accounts"
-            ).textContent =
-                accounts.length.toLocaleString();
-
-        }
-
-
-        // ============================================
-        // RECENT VOLUNTEERS
-        // ============================================
-
-        function displayRecentVolunteers(volunteers) {
-
-            const list =
-                getElement("recent-volunteers");
-
-
-            list.replaceChildren();
-
-
-            getElement("volunteer-empty").hidden =
-                volunteers.length !== 0;
-
-
-            if (volunteers.length === 0) {
-                return;
-            }
-
-
-            // Use most recently allocated volunteer IDs
-            // until a dedicated dashboard API is available.
-
-            const recentVolunteers = [...volunteers]
-
-                .sort(
-                    (a, b) =>
-                        b.volunteer_id - a.volunteer_id
-                )
-
-                .slice(0, 5);
-
-
-            for (const volunteer of recentVolunteers) {
-
-                const row =
-                    document.createElement("li");
-
-                row.className = "dashboard-volunteer";
-
-
-                const person =
-                    document.createElement("div");
-
-                person.className = "rh-person";
-
-
-                const avatar =
-                    document.createElement("span");
-
-                avatar.className = "rh-avatar";
-
-                avatar.setAttribute(
-                    "aria-hidden",
-                    "true"
-                );
-
-
-                const firstName =
-                    volunteer.first_name || "";
-
-                const lastName =
-                    volunteer.last_name || "";
-
-
-                avatar.textContent = (
-                    firstName.charAt(0) +
-                    lastName.charAt(0)
-                ).toUpperCase();
-
-
-                const information =
-                    document.createElement("div");
-
-                information.className = "rh-person-info";
-
-
-                const name =
-                    document.createElement("div");
-
-                name.className =
-                    "dashboard-volunteer-name";
-
-                name.textContent =
-                    `${firstName} ${lastName}`.trim();
-
-
-                const email =
-                    document.createElement("div");
-
-                email.className =
-                    "dashboard-volunteer-email";
-
-                email.textContent =
-                    volunteer.email || "No email";
-
-
-                information.append(name, email);
-
-                person.append(avatar, information);
-
-
-                const badge =
-                    document.createElement("span");
-
-
-                const isActive =
-                    volunteer.status === "active";
-
-
-                badge.className = isActive
-                    ? "rh-badge rh-badge-success"
-                    : "rh-badge rh-badge-neutral";
-
-
-                const dot =
-                    document.createElement("span");
-
-                dot.className = "rh-badge-dot";
-
-
-                badge.append(
-
-                    dot,
-
-                    document.createTextNode(
-                        isActive ? "Active" : "Inactive"
-                    )
-
-                );
-
-
-                row.append(person, badge);
-
-                list.appendChild(row);
-
-            }
-
-        }
-
-
-        // ============================================
-        // DASHBOARD DATA
-        // ============================================
-
-        async function loadDashboard() {
-
-            const errorBox =
-                getElement("dashboard-error");
-
-            const retryButton =
-                getElement("retry-dashboard");
-
-
-            errorBox.hidden = true;
-
-            retryButton.disabled = true;
-
-
-            getElement(
-                "volunteer-list-loading"
-            ).hidden = false;
-
-
-            getElement(
-                "volunteer-load-error"
-            ).hidden = true;
-
-
-            getElement(
-                "volunteer-empty"
-            ).hidden = true;
-
-
-            getElement(
-                "recent-volunteers"
-            ).replaceChildren();
-
-
-            const results = await Promise.allSettled([
-
-                fetchData("/api/volunteers"),
-
-                fetchData("/api/skills")
-
-            ]);
-
-
-            const volunteersResult = results[0];
-
-            const skillsResult = results[1];
-
-
-            if (volunteersResult.status === "fulfilled") {
-
-                displayVolunteerStatistics(
-                    volunteersResult.value
-                );
-
-                displayRecentVolunteers(
-                    volunteersResult.value
-                );
-
-            } else {
-
-                errorBox.hidden = false;
-
-                getElement(
-                    "volunteer-load-error"
-                ).hidden = false;
-
-                getElement(
-                    "total-volunteers"
-                ).textContent = "—";
-
-                getElement(
-                    "active-volunteers"
-                ).textContent = "—";
-
-                getElement(
-                    "volunteer-accounts"
-                ).textContent = "—";
-
-            }
-
-
-            if (skillsResult.status === "fulfilled") {
-
-                getElement(
-                    "total-skills"
-                ).textContent =
-                    skillsResult.value.length.toLocaleString();
-
-            } else {
-
-                errorBox.hidden = false;
-
-                getElement(
-                    "total-skills"
-                ).textContent = "—";
-
-            }
-
-
-            getElement(
-                "volunteer-list-loading"
-            ).hidden = true;
-
-
-            retryButton.disabled = false;
-
-        }
-
-
-        // ============================================
-        // INITIALIZATION
-        // ============================================
-
-        getElement("retry-dashboard")
-            .addEventListener(
-                "click",
-                loadDashboard
-            );
-
-
-        initializeGreeting();
-
-        loadDashboard();
-
-window.RoundhouseAPI.get("/api/hours").then(({data,today})=>{
-    const month=data.filter(r=>r.hours_date.startsWith(today.slice(0,7)));
-    document.getElementById("month-hours").textContent=month.reduce((n,r)=>n+Math.round(r.hours*100),0)/100+" h this month";
-}).catch(()=>{});
-
-;(()=>{
+(()=>{
+ const $=id=>document.getElementById(id);
+ const node=(tag,value,cls="")=>{
+   const el=document.createElement(tag);el.textContent=value;el.className=cls;return el;
+ };
+ const date=(day,opts)=>new Date(day+"T12:00:00Z").toLocaleDateString("en-GB",{...opts,timeZone:"Asia/Beirut"});
+ function bar(n,max,label){
+   const p=document.createElement("progress");
+   p.max=max||1;p.value=n;p.setAttribute("aria-label",label);
+   return p;
+ }
+ function home(d){
+   const time=$("overview-date");
+   time.dateTime=d.today;
+   const icon=window.rhIcon("calendar");
+   time.replaceChildren(icon,date(d.today,{dateStyle:"full"}));
+   for(const key of ["total","active","events"])$("stat-"+key).textContent=d[key].toLocaleString("en-GB");
+   $("stat-hours").textContent=d.monthly.at(-1).hours.toLocaleString("en-GB");
+   const list=$("next-events");
+   list.replaceChildren();
+   if(!d.next.length)list.append(node("p","No upcoming events. Create one to start scheduling."));
+   for(const e of d.next){
+     const a=node("a","","event-line");a.href="/events?id="+e.id;
+     const tile=node("time",date(e.day,{month:"short"}));tile.dateTime=e.day;
+     tile.append(node("b",e.day.slice(-2)));
+     const progress=node("div",e.capacity?e.assigned+" / "+e.capacity+" filled":"No shifts");
+     if(e.capacity)progress.append(bar(e.assigned,e.capacity,"Places filled"));
+     a.append(tile,node("strong",e.title),progress);list.append(a);
+   }
+ }
+ function analytics(d){
+   const select=$("measure"),area=$("activity"),coverage=$("coverage");
+   select.onchange=()=>{
+     const key=select.value,max=Math.max(...d.monthly.map(r=>r[key]));
+     area.replaceChildren();
+     for(const m of d.monthly){
+       const label=date(m.month+"-01",{month:"short",year:"numeric"});
+       const row=node("div","");
+       row.append(node("span",label),bar(m[key],max,label),node("strong",m[key].toLocaleString("en-GB")));
+       area.append(row);
+     }
+   };
+   select.onchange();
+   coverage.replaceChildren(node("strong",d.capacity?Math.round(d.assigned*100/d.capacity)+"%":"—"),
+    node("span",d.assigned+" of "+d.capacity+" places filled"),bar(d.assigned,d.capacity,"Total places filled"),
+    node("span",(d.capacity-d.assigned)+" open places across "+d.events+(d.events===1?" event":" events")));
+   const link=node("a","View upcoming events →");link.href="/events?status=upcoming";coverage.append(link);
+ }
+ async function load(){
+   $("overview-error").hidden=true;
+   try{
+     const {data}=await window.RoundhouseAPI.get("/api/staff/overview");
+     if($("staff-home"))home(data);else analytics(data);
+   }catch{
+     $("overview-error").hidden=false;
+     for(const id of ["next-events","activity","coverage"])$(id)?.replaceChildren();
+   }
+ }
+ $("overview-error").querySelector("button").onclick=load;
+ load();
+})();
+if(document.getElementById("insights")){
  const item=(tag,text="",cls="")=>{
   const node=document.createElement(tag);node.textContent=text;node.className=cls;return node;
  };
  const section=item("section","","rh-card rh-card-body feedback-overview");
  section.append(item("h2","Event reviews","rh-card-title"));
- document.querySelector("main").append(section);
+ document.getElementById("insights").append(window.attendanceInsights(false),section);
  window.RoundhouseAPI.get("/api/review-summary").then(({data})=>{
   if(!data.total){section.append(item("p","Ratings and feedback will appear here after the first review."));return;}
   section.append(item("p",data.average+" / 5  ·  "+data.total+(data.total===1?" review":" reviews")+" across all events"));
@@ -461,4 +84,4 @@ window.RoundhouseAPI.get("/api/hours").then(({data,today})=>{
   chart("Estimated sentiment",Object.entries(data.tones));
   section.append(grid,item("small","English comments only for tone estimates. Open a completed event to read its reviews."));
  }).catch(()=>section.append(item("p","Review summary unavailable.")));
-})();
+}

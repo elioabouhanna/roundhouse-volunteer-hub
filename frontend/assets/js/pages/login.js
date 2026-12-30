@@ -86,6 +86,57 @@
         // STATE
         // ==============================================
 
+        const warning = document.getElementById("caps-warning");
+        const forgot = document.getElementById("forgot");
+        const help = document.getElementById("login-help");
+        if (warning && forgot && help) {
+            const checkCaps = event => {
+                warning.hidden = !event.getModifierState("CapsLock");
+            };
+            passwordInput.addEventListener("keydown", checkCaps);
+            passwordInput.addEventListener("keyup", checkCaps);
+            passwordInput.addEventListener("blur", () => { warning.hidden = true; });
+            function dismissResetHelp() {
+                if (help.open) help.close();
+                help.style.removeProperty("margin-top");
+                help.style.removeProperty("max-height");
+                forgot.setAttribute("aria-expanded", "false");
+            }
+            function backToEmail() {
+                dismissResetHelp();
+                emailInput.focus();
+            }
+            emailInput.addEventListener("focus", dismissResetHelp);
+            emailInput.addEventListener("input", dismissResetHelp);
+            forgot.addEventListener("click", () => {
+                help.showModal();
+                const field = emailInput.getBoundingClientRect();
+                const panel = help.getBoundingClientRect();
+                if (panel.right > field.left && panel.left < field.right && panel.top < field.bottom) {
+                    const below = window.innerHeight - field.bottom - 22;
+                    const above = field.top - 22;
+                    const useBelow = below >= panel.height || below >= above;
+                    const room = Math.max(120, useBelow ? below : above);
+                    const top = useBelow ? field.bottom + 10 : field.top - 10 - Math.min(room, panel.height);
+                    help.style.maxHeight = room + "px";
+                    help.style.marginTop = Math.max(8, top) + "px";
+                }
+                forgot.setAttribute("aria-expanded", "true");
+            });
+            help.addEventListener("cancel", event => {
+                event.preventDefault();
+                backToEmail();
+            });
+            help.addEventListener("click", event => {
+                if (event.target !== help) return;
+                const rect = help.getBoundingClientRect();
+                if (event.clientX < rect.left || event.clientX > rect.right ||
+                    event.clientY < rect.top || event.clientY > rect.bottom) backToEmail();
+            });
+            document.getElementById("close-help").addEventListener("click", backToEmail);
+            document.getElementById("return-login").addEventListener("click", backToEmail);
+        }
+
         let isSubmitting = false;
 
         let currentError = null;

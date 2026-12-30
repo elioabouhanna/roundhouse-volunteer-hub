@@ -17,6 +17,7 @@ module.exports = (sequelize, DataTypes) => {
     }
 
     Announcement.init({
+        pinned: {type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false},
         announcement_id: {
             type: DataTypes.INTEGER,
             autoIncrement: true,

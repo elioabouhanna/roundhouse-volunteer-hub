@@ -556,3 +556,57 @@
         padding: 0;
     }
 }
+
+#rh-bell,#rh-inbox button{cursor:pointer;font:inherit;display:inline-flex;justify-content:center;align-items:center;border:1px solid #dbe4e9;background:white;border-radius:10px;color:#086b64}
+#rh-bell{width:39px;height:39px;position:relative;flex-shrink:0;color:#183649}
+#rh-bell span:not([hidden]){position:absolute;right:-7px;top:-6px;border:2px solid white;border-radius:20px;min-width:20px;padding:1px 4px;background:#b54437;color:white;font:700 11px/15px system-ui}
+dialog#rh-inbox{position:fixed;inset:0;margin:0 0 0 auto;padding:0;border:0;box-sizing:border-box;box-shadow:0 20px 75px #09233838;border-radius:18px 0 0 18px;background:white;color:#142839;width:min(100vw,445px);height:100dvh;max-height:100dvh;max-width:100vw}
+#rh-inbox[open]{display:flex;flex-direction:column}
+#rh-inbox [hidden]{display:none!important}
+#rh-inbox::backdrop{background:#12263a70}
+#rh-inbox header,#rh-inbox .in-tools,#rh-inbox article{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px}
+#rh-inbox h2{margin:0;font-size:21px}
+#rh-inbox button{padding:7px 10px;font-size:13px;font-weight:600;gap:6px}
+#rh-inbox header button{font-size:22px;line-height:1;width:38px;height:38px}
+#rh-inbox .in-tools{padding-top:0;flex-wrap:wrap;gap:6px;border-bottom:1px solid #e1eaef}
+#rh-inbox [role=group]{background:#f0f4f6;display:flex;gap:2px;padding:4px;border-radius:10px}
+#rh-inbox [aria-pressed]{border:0;background:none;color:#516578;border-radius:7px}
+#rh-inbox [aria-pressed=true]{color:#075f57;background:white;box-shadow:0 1px 4px #13283c19}
+#rh-inbox button span{font-size:12px;min-width:20px;background:#e4eaef;border-radius:15px;padding:2px 5px}
+#rh-inbox [aria-pressed=true] span{background:#d7f6ee}
+#rh-inbox .in-tools>button{border:0;min-height:34px;padding-inline:6px}
+#rh-inbox button:hover{background:#e6f6f3;color:#065d55}
+#rh-inbox p{margin:24px 20px;text-align:center;color:#516575;font-size:14px}
+#rh-inbox section{position:relative;overflow:auto;flex:1;overscroll-behavior:contain;scrollbar-width:thin;overflow-anchor:none}
+#rh-inbox h3{font-size:12px;font-weight:600;margin:0;padding:9px 20px;color:#536879;background:#f6f8fb;border-bottom:1px solid #e6edf1}
+#rh-inbox article{padding:0 16px 0 0;border-bottom:1px solid #e6edf1;overflow-wrap:anywhere}
+#rh-inbox article.seen{padding-right:0}
+#rh-inbox article.seen:hover{background:#f7f8fa}
+#rh-inbox article.new{background:#effbf8;box-shadow:inset 3px 0 #0d8274}
+#rh-inbox article.new:hover{background:#e5f8f4}
+#rh-inbox a{display:flex;align-items:start;gap:12px;padding:13px 18px 13px 20px;flex:1;min-width:0;color:#3b5268;text-decoration:none;font-size:14px;line-height:1.45;outline-offset:-3px}
+#rh-inbox .new a{padding-right:0}
+#rh-inbox a>span:last-child{min-width:0}
+#rh-inbox a:hover strong{text-decoration:underline}
+#rh-inbox strong,#rh-inbox time{display:block}
+#rh-inbox strong{color:#142839;margin-bottom:2px}
+#rh-inbox .seen strong{color:#4d6174;font-weight:600}
+#rh-inbox .new strong:after{content:"";display:inline-block;vertical-align:middle;width:7px;height:7px;margin-left:7px;background:#087b6f;border-radius:50%}
+#rh-inbox time{color:#586d80;margin-top:3px;font-size:12px}
+#rh-inbox .rh-symbol{display:inline-flex;align-items:center;justify-content:center;flex:none;width:34px;height:34px;margin-top:2px;border-radius:10px}
+#rh-inbox .rh-symbol svg{width:18px;height:18px}
+#rh-inbox .symbol-announcements{color:#7143b8;background:#f1ebff}
+#rh-inbox .symbol-feedback{color:#086e62;background:#d9f4ee}
+#rh-inbox .symbol-clock{color:#94520a;background:#fff2d9}
+#rh-inbox .symbol-calendar{color:#315dc4;background:#eaf1ff}
+#rh-inbox .symbol-cancellation{color:#b34242;background:#ffeaea}
+#rh-inbox article button{width:34px;height:34px;padding:0;flex:none;border-radius:50%;border-color:#b8dcd6}
+#rh-inbox article button:hover{background:#08776f;color:white}
+#portal article.in-destination,#cancellations .in-destination{background:#e9faf6;box-shadow:inset 4px 0 #08776f;scroll-margin-block:90px;outline-offset:-3px}
+@media(max-width:480px){
+ dialog#rh-inbox{border-radius:0}
+ #rh-inbox header,#rh-inbox .in-tools,#rh-inbox h3{padding-inline:14px}
+ #rh-inbox a{padding-left:14px;gap:9px}
+ #rh-inbox .in-tools button{padding-inline:7px;font-size:12px}
+ #rh-inbox article button{width:38px;height:38px}
+}

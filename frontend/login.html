@@ -64,11 +64,8 @@
                  aria-label="About Roundhouse Volunteer Hub">
 
 
-            <!-- Decorative background -->
-
-            <div class="login-decoration"
-                 aria-hidden="true"></div>
-
+            <!-- Photo courtesy of Pexels https://www.pexels.com/photo/6646900/ -->
+            <img class="service-photo" src="/assets/images/roundhouse-volunteers.jpg" alt="" fetchpriority="high">
 
             <!-- Brand identity -->
 
@@ -119,142 +116,9 @@
 
             <div class="login-brand-content">
 
-                <h2 class="login-brand-heading">
-
-                    Bringing people
-                    <br>
-                    together for a
-                    <br>
-
-                    <span>greater impact.</span>
-
-                </h2>
-
-
-                <p class="login-brand-description">
-
-                    One place to coordinate volunteers,
-                    organize events and keep track of
-                    every contribution.
-
-                </p>
-
-
-                <!-- Platform features -->
-
-                <ul class="login-features">
-
-
-                    <!-- Volunteer management -->
-
-                    <li class="login-feature">
-
-                        <span class="login-feature-icon">
-
-                            <svg xmlns="http://www.w3.org/2000/svg"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="1.8"
-                                 stroke-linecap="round"
-                                 stroke-linejoin="round"
-                                 aria-hidden="true">
-
-                                <circle cx="9"
-                                        cy="7"
-                                        r="4"></circle>
-
-                                <path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2"></path>
-
-                                <path d="M17 3a4 4 0 0 1 0 8"></path>
-
-                                <path d="M22 21v-2a6 6 0 0 0-4-5.65"></path>
-
-                            </svg>
-
-                        </span>
-
-                        <span>
-                            Volunteer management
-                        </span>
-
-                    </li>
-
-
-                    <!-- Event scheduling -->
-
-                    <li class="login-feature">
-
-                        <span class="login-feature-icon">
-
-                            <svg xmlns="http://www.w3.org/2000/svg"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="1.8"
-                                 stroke-linecap="round"
-                                 stroke-linejoin="round"
-                                 aria-hidden="true">
-
-                                <rect x="3"
-                                      y="5"
-                                      width="18"
-                                      height="16"
-                                      rx="3"></rect>
-
-                                <path d="M8 3v4"></path>
-                                <path d="M16 3v4"></path>
-                                <path d="M3 11h18"></path>
-
-                                <path d="M8 15h2"></path>
-                                <path d="M14 15h2"></path>
-
-                            </svg>
-
-                        </span>
-
-                        <span>
-                            Event and shift scheduling
-                        </span>
-
-                    </li>
-
-
-                    <!-- Participation tracking -->
-
-                    <li class="login-feature">
-
-                        <span class="login-feature-icon">
-
-                            <svg xmlns="http://www.w3.org/2000/svg"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="1.8"
-                                 stroke-linecap="round"
-                                 stroke-linejoin="round"
-                                 aria-hidden="true">
-
-                                <circle cx="12"
-                                        cy="12"
-                                        r="9"></circle>
-
-                                <path d="M12 7v5l3 2"></path>
-
-                            </svg>
-
-                        </span>
-
-                        <span>
-                            Volunteer hours and participation
-                        </span>
-
-                    </li>
-
-                </ul>
+                <h2 class="login-brand-heading">Together, we make<br><span>a difference.</span></h2>
 
             </div>
-
 
             <!-- Footer -->
 
@@ -280,58 +144,14 @@
 
                 <!-- Mobile brand -->
 
-                <div class="login-brand login-mobile-brand">
-
-                    <div class="login-brand-icon">
-
-                        <svg xmlns="http://www.w3.org/2000/svg"
-                             viewBox="0 0 24 24"
-                             fill="none"
-                             stroke="currentColor"
-                             stroke-width="1.8"
-                             stroke-linecap="round"
-                             stroke-linejoin="round"
-                             aria-hidden="true">
-
-                            <circle cx="9"
-                                    cy="7"
-                                    r="3"></circle>
-
-                            <path d="M3 21v-2a6 6 0 0 1 12 0v2"></path>
-
-                            <path d="M16 4a3 3 0 0 1 0 6"></path>
-
-                            <path d="M21 21v-2a6 6 0 0 0-4-5.65"></path>
-
-                        </svg>
-
-                    </div>
-
-                    <div class="login-brand-text">
-
-                        <span class="login-brand-name">
-                            Roundhouse
-                        </span>
-
-                        <span class="login-brand-subtitle">
-                            Volunteer Hub
-                        </span>
-
-                    </div>
-
-                </div>
-
-
-                <!-- Login heading -->
-
                 <div class="login-form-heading">
 
                     <h1 id="login-title">
-                        Welcome back
+                        Sign in to Roundhouse
                     </h1>
 
                     <p>
-                        Sign in to your Roundhouse account to continue.
+                        Access your Volunteer Hub account.
                     </p>
 
                 </div>
@@ -424,7 +244,7 @@
                                    id="email"
                                    name="email"
                                    class="login-input"
-                                   placeholder="Enter your email address"
+                                   placeholder="you@example.com"
                                    autocomplete="username"
                                    autocapitalize="none"
                                    spellcheck="false"
@@ -441,12 +261,10 @@
 
                     <div class="login-field">
 
-                        <label for="password"
-                               class="login-label">
-                            Password
-                        </label>
-
-
+                        <div class="password-row">
+                            <label for="password" class="login-label">Password</label>
+                            <button id="forgot" type="button" aria-haspopup="dialog" aria-controls="login-help" aria-expanded="false">Forgot password?</button>
+                        </div>
                         <div class="login-input-wrapper">
 
                             <span class="login-input-icon">
@@ -481,7 +299,7 @@
                                    class="login-input login-input-password"
                                    placeholder="Enter your password"
                                    autocomplete="current-password"
-                                   aria-describedby="login-error-message"
+                                   aria-describedby="login-error-message caps-warning"
                                    required>
 
 
@@ -547,6 +365,7 @@
                     </div>
 
 
+                    <p id="caps-warning" role="status" hidden>Caps Lock is on.</p>
                     <!-- Sign-in button -->
 
                     <button type="submit"
@@ -588,24 +407,19 @@
 
                 <!-- Account assistance -->
 
-                <div class="login-help">
-
-                    <p>
-                        <strong>Need help signing in?</strong>
-                    </p>
-
-                    <p>
-                        Contact your administrator for account access
-                        or a password reset.
-                    </p>
-
-                </div>
-
+                <p class="access-note">Need help? <a href="mailto:roundhouse.volunteerhub@gmail.com?subject=Roundhouse%20account%20access">Contact your administrator</a></p>
             </div>
 
         </section>
 
     </main>
+    <dialog id="login-help" aria-labelledby="reset-title">
+        <button id="close-help" type="button" aria-label="Close password help">×</button>
+        <h2 id="reset-title">Forgot your password?</h2>
+        <p>Request a reset from your administrator using the email address on your account. Never include your password.</p>
+        <a href="mailto:roundhouse.volunteerhub@gmail.com?subject=Roundhouse%20password%20reset%20request">roundhouse.volunteerhub@gmail.com</a>
+        <button type="button" id="return-login" autofocus>Back to sign in</button>
+    </dialog>
 
 </body>
 

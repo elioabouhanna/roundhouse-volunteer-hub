@@ -292,3 +292,23 @@ a.quick-action:hover {
 .feedback-bar .Negative{accent-color:#bf4d4d}
 .feedback-bar .Mixed{accent-color:#bc780b}
 .feedback-bar .Unclear{accent-color:#758398}
+
+.feedback-overview .feedback-grid{gap:16px}
+.feedback-grid>div{padding:18px;border-radius:14px;border:1px solid #dfe8ec;background:#fbfcfd}
+.feedback-grid .feedback-bar{grid-template-columns:66px minmax(0,1fr) 24px;margin-top:12px}
+.feedback-bar strong{text-align:right;font-variant-numeric:tabular-nums}
+.feedback-grid .feedback-bar progress{appearance:none;border:0;border-radius:8px;overflow:hidden;height:9px;background:#e6edf0;color:#10766e}
+.feedback-grid .feedback-bar progress::-webkit-progress-bar{background:#e6edf0}
+.feedback-grid .feedback-bar progress::-webkit-progress-value{background:currentColor;border-radius:8px}
+.feedback-grid .feedback-bar progress::-moz-progress-bar{background:currentColor}
+.feedback-grid .feedback-bar progress.Mixed{color:#b6780b}
+.feedback-grid .feedback-bar progress.Negative{color:#b9443d}
+.feedback-grid .feedback-bar progress.Unclear{color:#768699}
+.feedback-overview>p{margin:6px 0 14px}
+#upcoming-events .event-jump{display:flex;gap:14px;align-items:center;padding:15px 0;flex-wrap:wrap;color:#17324a;font-size:14px;text-decoration:none}
+.event-jump+.event-jump{border-top:1px solid #e4ebee}
+.event-jump strong{flex:1 1 145px;overflow-wrap:anywhere}
+.event-jump:hover strong{text-decoration:underline;color:#08776f}
+.event-jump time{color:#546779;min-width:90px}
+.event-jump span{border-radius:16px;padding:4px 10px;font-weight:600;background:#e5f7f2;color:#0a695d;font-size:13px}
+@media(max-width:530px){#upcoming-events .event-jump{gap:6px;justify-content:space-between}.event-jump strong{order:1;flex-basis:100%}}
