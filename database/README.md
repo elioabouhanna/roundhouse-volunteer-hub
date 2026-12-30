@@ -1,212 +1,98 @@
-# Roundhouse Volunteer Hub — Database
+# Roundhouse database guide
 
-## Overview
+The [Sequelize migrations](../backend/migrations/) define the MySQL schema. Version 15.14 has 20 migrations and 18 application tables. Sequelize also maintains `SequelizeMeta` to track applied migration filenames. Several migrations alter existing tables or create multiple tables.
 
-Roundhouse Volunteer Hub uses MySQL as its relational database
-management system and Sequelize ORM for database operations,
-schema management and relationships.
+## Table reference
 
-Database changes are managed through Sequelize migrations to
-maintain a consistent and reproducible database structure
-across development and testing environments.
-
-## Database Environments
-
-| Environment | Database Name | Purpose |
-|---|---|---|
-| Development | roundhouse_volunteer_hub_dev | Application development |
-| Testing | roundhouse_volunteer_hub_test | Isolated testing and migration verification |
-
-Database credentials are configured through the backend
-environment file.
-
-## Database Tables
-
-The database contains 10 application tables.
-
-| Table | Description |
+| Table | Purpose |
 |---|---|
-| staff_users | Stores staff authentication accounts |
-| volunteers | Stores volunteer profiles and contact information |
-| volunteer_accounts | Stores volunteer authentication credentials |
-| skills | Stores available volunteer skills |
-| volunteer_skills | Associates volunteers with their skills |
-| events | Stores organized events |
-| shifts | Stores event schedules and maximum capacities |
-| shift_assignments | Associates volunteers with shifts |
-| volunteer_hours | Stores recorded participation hours |
-| announcements | Stores internal announcements |
+| `staff_users` | Staff sign-in and announcement authorship |
+| `volunteers` | Contact details and volunteer status |
+| `volunteer_accounts` | Volunteer sign-in linked to a volunteer profile |
+| `skills` | Shared catalogue of skills |
+| `volunteer_skills` | Skills held by each volunteer |
+| `events` | Activity date, location and status |
+| `shifts` | Time window and capacity within an event |
+| `shift_skills` | Skills requested for a shift |
+| `volunteer_availability` | Weekly work window keyed by volunteer and weekday |
+| `volunteer_unavailability` | Days off keyed by volunteer and date |
+| `shift_assignments` | Roster membership, arrival, departure and absence records |
+| `cancellation_requests` | Volunteer requests and staff decisions |
+| `volunteer_hours` | Recorded work linked to a shift or entered manually |
+| `event_reviews` | Feedback keyed by event and volunteer |
+| `announcements` | Staff posts and pin status |
+| `notification_reads` | Read receipts keyed by audience, account and item |
+| `calendar_links` | Volunteer calendar connection and synchronization data |
+| `shift_reminders` | Delivery tracking by assignment, scheduled start and email mode |
 
-Sequelize also maintains the SequelizeMeta table to track
-successfully executed migrations.
+## Relationships
 
-## Database Relationships
+The diagrams show foreign keys between application tables. Each arrow points from a referencing table to its parent. A volunteer hour record can have no shift. Notification receipts use an audience and account identifier to distinguish staff from volunteers.
 
-| Parent | Related Table | Relationship |
-|---|---|---|
-| volunteers | volunteer_accounts | One-to-zero-or-one |
-| volunteers | skills | Many-to-many through volunteer_skills |
-| events | shifts | One-to-many |
-| volunteers | shifts | Many-to-many through shift_assignments |
-| volunteers | volunteer_hours | One-to-many |
-| shifts | volunteer_hours | One-to-many, optional shift reference |
-| staff_users | announcements | One-to-many, optional author reference |
+### Scheduling and attendance
 
-## Data Integrity
-
-The database uses primary keys, foreign keys, unique
-constraints and mandatory fields to maintain data integrity.
-
-Key constraints include:
-
-- Unique staff email addresses.
-- Unique volunteer email addresses.
-- Mandatory volunteer email and phone number.
-- Maximum of one login account per volunteer.
-- Unique volunteer account email addresses.
-- Unique skill names.
-- Prevention of duplicate volunteer-skill relationships.
-- Prevention of duplicate volunteer-shift assignments.
-- Referential integrity between related records.
-
-Additional business rules, including shift capacity and
-volunteer eligibility, are handled at the application layer
-as the corresponding modules are implemented.
-
-## Database Structure
-
-Database-related backend components are organized as follows:
-
-| Directory | Purpose |
-|---|---|
-| backend/config/ | Database connection configuration |
-| backend/models/ | Sequelize models and associations |
-| backend/migrations/ | Database schema creation and evolution |
-| backend/seeders/ | Initial development and testing records |
-
-## Initial Database Setup
-
-### 1. Install dependencies
-
-Run these commands from the project root.
-
-```bash
-cd backend
-npm ci
+```mermaid
+flowchart TD
+  shift_reminders --> shift_assignments
+  shift_assignments --> shifts
+  shift_assignments --> volunteers
+  volunteer_hours --> shifts
+  volunteer_hours --> volunteers
+  shifts --> events
+  event_reviews --> events
+  event_reviews --> volunteers
+  cancellation_requests --> volunteers
 ```
 
-### 2. Configure environment variables
+### Profiles and skills
 
-Create a `.env` file inside the backend directory using
-`.env.example` as a template.
-
-Configure the database credentials, session secret and
-initial account information.
-
-Never commit the `.env` file to version control.
-
-### 3. Create the development database
-
-```bash
-npx sequelize-cli db:create --env development
+```mermaid
+flowchart TD
+  volunteer_accounts --> volunteers
+  calendar_links --> volunteers
+  volunteer_availability --> volunteers
+  volunteer_unavailability --> volunteers
+  volunteer_skills --> volunteers
+  volunteer_skills --> skills
+  shift_skills --> skills
+  shift_skills --> shifts
 ```
 
-### 4. Execute migrations
+### Communication
 
-```bash
-npx sequelize-cli db:migrate --env development
-```
+Each announcement references its author in `staff_users`. A row in `notification_reads` records that one account has read a particular update. The inbox derives its content from application records.
 
-### 5. Create initial accounts
+## How to interpret a shift
 
-Run the following command only on a fresh development
-database with the required environment variables configured.
+1. A staff member assigns a volunteer to a shift. Changing weekly availability later leaves existing assignments in place.
+2. Check-in and checkout store millisecond timestamps in `arrival_ms` and `departure_ms`. Staff can record a confirmed absence with `absent_by` and `absent_at`.
+3. Staff approve or correct hours. Only recorded hours count toward service totals. A manual entry counts toward the certificate but does not establish shift attendance.
+4. A volunteer with recorded shift hours can review the completed event. The event and volunteer form the review key.
 
-Ensure NODE_ENV is set to development.
+## Setup and verification
 
-```bash
-npx sequelize-cli db:seed:all --env development
-```
+Follow the [installation guide](../README.md#installation) for a fresh development database. Run commands below from `backend`. Set separate `DB_NAME` and `DB_TEST_NAME` values in your local environment file. Check the database target before making changes.
 
-## Testing Database
-
-A separate database is used to verify migrations and
-database operations without affecting development records.
-
-```bash
-npx sequelize-cli db:create --env test
-npx sequelize-cli db:migrate --env test
-```
-
-To seed a fresh test database using PowerShell:
+For an existing development database, back it up before applying pending migrations. Do not repeat initial account seeding.
 
 ```powershell
-$previousEnv = $env:NODE_ENV
-$env:NODE_ENV = "test"
-
-try {
-    npx sequelize-cli db:seed:all --env test
-}
-finally {
-    $env:NODE_ENV = $previousEnv
-}
-```
-
-Development and testing databases must have different names.
-
-## Migration Management
-
-Check migration status using:
-
-```bash
 npx sequelize-cli db:migrate:status --env development
+npx sequelize-cli db:migrate --env development
+node scripts/checkDatabase.js development
 ```
 
-Future database structure changes should be introduced
-through new migrations.
+To check a fresh schema in a separate test database, run the creation command only if that database does not exist.
 
-Avoid modifying previously executed migrations or manually
-changing the database structure without documenting the
-corresponding changes.
+```powershell
+npx sequelize-cli db:create --env test
+npx sequelize-cli db:migrate --env test
+node scripts/checkDatabase.js test
+```
 
-## Security
+If a check fails, compare the migration status with the files in version control. Inspect the affected table in MySQL Workbench before making corrections. Rolling back a migration can drop columns and erase data.
 
-- Passwords are hashed using bcrypt.
-- Database credentials are stored in environment variables.
-- Sensitive configuration files are excluded from Git.
-- Database transactions protect multi-step operations.
-- Development and testing environments are separated.
-- Application access is restricted through role-based
-  authorization.
+## Demo backup and recovery
 
-## Backup and Recovery
+Use synthetic volunteer records and preview email mode for rehearsals. In MySQL Workbench, use Data Export to save both structure and data, including migration metadata. Store the dump outside the repository. Restore into a separate schema and verify its contents before relying on the backup. Keep data exports, credentials and calendar tokens private.
 
-Database backups should be created regularly and before
-significant schema modifications.
-
-MySQL Workbench can be used to export database structure
-and records into a self-contained SQL backup file.
-
-Backups containing personal information or authentication
-data must be stored securely outside the Git repository.
-
-Recovery should be verified using an isolated database
-environment.
-
-## Entity Relationship Diagram
-
-The database design is documented using a MySQL Workbench
-Enhanced Entity Relationship (EER) diagram.
-
-The project root contains:
-
-- `Diagram_EER.mwb` — Editable database model.
-- `database schema.png` — Visual database diagram.
-
-## Source of Truth
-
-Sequelize migrations are the authoritative source of the
-database structure.
-
-Sequelize models and database diagrams should remain
-consistent with the migration history.
+To regenerate a physical EER diagram, use Database → Reverse Engineer in Workbench on the migrated schema. Select the 18 application tables and omit SequelizeMeta from the presentation diagram.

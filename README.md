@@ -18,72 +18,36 @@ authentication.
 | Development Team | Elio Abou Hanna & Charbel Eid |
 | Supervisor | Dr. Ali Ibrahim |
 | Methodology | Scrum |
-| Status | Under Development |
+| Status | Version 15.14 · Local development |
 
-## Project Objectives
+## Staff and volunteer workflows
 
-- Centralize volunteer information.
-- Simplify event organization and shift scheduling.
-- Improve volunteer assignment management.
-- Track participation and volunteer hours.
-- Provide volunteers with access to their personal information.
-- Improve internal communication.
-- Maintain secure and controlled access to application data.
+| Task | Staff | Volunteers |
+|---|---|---|
+| Plan an event | Create events, set shift capacity and required skills, and assign volunteers | Set weekly availability and days off, view assignments and get directions |
+| Manage schedule changes | Review cancellation requests and update assignments | Request cancellation and check decisions |
+| Record attendance | Scan a QR pass or enter its code, confirm identity and review worked hours | Show a check-in or checkout pass and review participation history |
+| Track service | Record manual hours, review attendance and export reports | View recorded hours and download a personal PDF certificate |
+| Share updates | Publish and pin announcements, monitor feedback | Read announcements, check notifications and review eligible events |
+| Manage accounts | Maintain volunteer profiles, status and skills | View profile details, change password and connect Google Calendar |
 
-## Features
+## Example shift
 
-### Authentication and Security
+For an 11:00–14:00 shift in Beirut, check-in opens at 10:45. The volunteer opens **My Shifts** and shows a fresh pass. Staff open **Events & Shifts → Attendance**, confirm the volunteer’s identity and record arrival. At departure the volunteer presents a new pass. Checkout remains available until 16:00.
 
-- Staff and volunteer authentication
-- Secure login and logout
-- Role-based authorization
-- Session-based authentication
-- Password hashing using bcrypt
-- CSRF protection
-- Login rate limiting
-- Session regeneration
-- Automatic session invalidation for inactive volunteers
-- Volunteer password reset and session invalidation
-- Server-side input validation
+Staff review the elapsed time before approving hours. The volunteer can then see the recorded time under **My Hours**. The certificate includes positive recorded hours through today, including manual entries. Multiple entries on one date count as one service day.
 
-### Volunteer Management
+## Dashboards and reports
 
-- Create volunteer profiles
-- Edit volunteer information
-- View registered volunteers
-- Activate and deactivate volunteers
-- Create volunteer login accounts
-- Reset volunteer passwords
-- Synchronize volunteer profile and account email addresses
+Staff can review volunteer counts, upcoming events, hours this month and recent announcements. **Analytics & Reports** includes event staffing, volunteer hours, attendance and event feedback. Staff can export reports as CSV or PDF. Use CSV for reports over 3,000 rows.
 
-### Skills Management
-
-- Create volunteer skills
-- View the skills catalogue
-- Assign multiple skills to volunteers
-- Remove skills from volunteers
-- Prevent duplicate skill assignments
-
-### Application modules
-
-| Module | Functionality |
-|---|---|
-| Volunteer Directory | Search, filtering and pagination |
-| Volunteer Profiles | Individual profiles and participation history |
-| Event Management | Create and edit events |
-| Shift Management | Scheduling and capacity management |
-| Assignments | Assign and remove volunteers |
-| Volunteer Hours | Record, edit and calculate participation hours |
-| Announcements | Publish and manage internal announcements |
-| Staff Dashboard | Operational statistics and upcoming activities |
-| Volunteer Portal | Personal information, shifts, hours and announcements |
-| Account Settings | Staff password management |
+The volunteer dashboard shows the next shifts, total hours, days volunteered, recent activity and team updates. Each recent activity links to the corresponding history entry.
 
 ## Technology Stack
 
 | Layer | Technologies |
 |---|---|
-| Frontend | HTML5, CSS3, JavaScript, Tabler UI |
+| Frontend | HTML5, CSS3, JavaScript |
 | Backend | Node.js, Express.js |
 | Database | MySQL |
 | ORM | Sequelize |
@@ -128,30 +92,9 @@ business logic and data persistence.
 | frontend/ | Application interface |
 | database/ | Database documentation |
 
-## Database Design
+## Database design
 
-The relational database contains 10 application tables.
-
-- staff_users
-- volunteers
-- volunteer_accounts
-- skills
-- volunteer_skills
-- events
-- shifts
-- shift_assignments
-- volunteer_hours
-- announcements
-
-Sequelize migrations manage database creation and schema
-evolution.
-
-### Entity Relationship Diagram
-
-![Database Schema](database%20schema.png)
-
-Additional database documentation is available in the
-[Database Guide](database/README.md).
+The [database guide](database/README.md) describes the 18 application tables, their relationships and the 20 migrations in version 15.14. It also covers test database setup and demo backups.
 
 ## Installation
 
@@ -177,25 +120,18 @@ npm ci
 
 ### 3. Configure environment variables
 
-Create a `.env` file inside the backend directory using
-`.env.example` as a template.
+Create `backend/.env`. If the repository includes `.env.example`, copy it as a starting point. Set these values locally.
 
-Using PowerShell:
+| Purpose | Variables |
+|---|---|
+| MySQL | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` |
+| Separate database names | `DB_NAME`, `DB_TEST_NAME` |
+| Server | `NODE_ENV=development`, `PORT=3000`, `SESSION_SECRET` |
+| Initial staff account | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` |
+| Initial volunteer | `VOLUNTEER_FIRST_NAME`, `VOLUNTEER_LAST_NAME`, `VOLUNTEER_EMAIL`, `VOLUNTEER_PHONE`, `VOLUNTEER_PASSWORD` |
+| Demo email | `SHIFT_EMAIL_MODE=preview` |
 
-```powershell
-Copy-Item .env.example .env
-```
-
-Configure the following values:
-
-- MySQL connection credentials
-- Development database name
-- Testing database name
-- Session secret
-- Initial administrator credentials
-- Initial volunteer account information
-
-Use different database names for development and testing.
+Use different names for the development and test databases. Use fictional data for demonstrations.
 
 Generate a random session secret using:
 
@@ -243,40 +179,28 @@ Open the application at:
 
 http://localhost:3000/login
 
-## Automated Testing
+## Optional integrations
 
-Run the automated test suite from the backend directory.
+- [Google Calendar](backend/CALENDAR.md) explains the local OAuth setup.
+- [Shift email](backend/SHIFT-NOTIFICATIONS.md) supports preview, self and live delivery. Use preview for demos and restart after changing settings.
+- [Scheduled reminders](backend/REMINDERS.md) can send eligible messages immediately on startup when live delivery is enabled. Run `node scripts/checkReminders.js` from the backend directory for a read-only count.
 
-```bash
-npm test
-```
+## Automated testing
 
-Current automated test coverage includes:
-
-- Staff authentication
-- Volunteer authentication
-- Invalid credential handling
-- Input validation
-- Logout and session destruction
-- Role-based access control
-- Inactive volunteer restrictions
-- Password reset session invalidation
-- CSRF token generation
-- CSRF token validation
-
-- Scheduling, capacity and conflicting assignments
-- Recorded hours and participation history
-- Announcements, staff account updates and volunteer data isolation
-- HTTP login, protected pages, logout and role checks with simulated database records
-
-Run these read-only checks from the backend folder after migrations on each local database.
+From `backend`, run the test suite and check the migrated development database separately.
 
 ```powershell
+npm test
 node scripts/checkDatabase.js development
-node scripts/checkDatabase.js test
 ```
 
-See [acceptance checklist](AUDIT.md) for remaining verification. The application currently targets local development and testing. Public deployment requires a production database configuration and persistent session storage.
+The 15.14 local run passed 168 tests on Node.js 24.19.0. Tests include authentication, role isolation, scheduling, attendance, cancellations, certificates, reminders and reporting. Some use simulated records. Test camera scanning, calendar authorization and email delivery separately before demonstrating them.
+
+## Feature guides
+
+- [Attendance](backend/ATTENDANCE.md) and [attendance analytics](backend/ATTENDANCE-ANALYTICS.md)
+- [Cancellations](backend/CANCELLATIONS.md) and [notifications](backend/NOTIFICATION-CENTER.md)
+- [Service certificates](backend/CERTIFICATES.md) and [staff reports](backend/REPORTS.md)
 
 ## Security
 
@@ -305,33 +229,9 @@ stories and track development progress.
 
 Git and GitHub are used for version control and collaboration.
 
-## Development Roadmap
+## Demonstration setup
 
-- [x] Project planning and requirements analysis
-- [x] Database design
-- [x] Sequelize models and migrations
-- [x] Authentication and authorization
-- [x] Initial security implementation
-- [x] Authentication and CSRF unit tests
-- [x] Volunteer profile management
-- [x] Volunteer account management
-- [x] Skills catalogue and assignment
-- [x] Fresh database migration verification
-- [x] Volunteer search and filtering
-- [x] Pagination and individual volunteer profiles
-- [x] Event management
-- [x] Shift scheduling
-- [x] Volunteer assignments and capacity management
-- [x] Volunteer hour tracking
-- [x] Participation history
-- [x] Announcement management
-- [x] Staff dashboard
-- [x] Volunteer dashboard
-- [x] Staff password management
-- [x] Responsive interface refinement
-- [ ] Integration and acceptance testing
-- [ ] Deployment preparation
-- [ ] Final documentation
+Use a separate development dataset with fictional volunteers. Back it up before rehearsing check-in and checkout. Schedule the demonstration shift in Beirut local time so the QR pass is available during the presentation. Keep the event open until checkout is complete.
 
 ## Authors
 
