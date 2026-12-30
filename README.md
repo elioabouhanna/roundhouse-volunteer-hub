@@ -237,3 +237,9 @@ Use a separate development dataset with fictional volunteers. Back it up before 
 
 - Elio Abou Hanna
 - Charbel Eid
+
+## Entity Relationship Diagram
+
+![Roundhouse Database Schema](database/Roundhouse-EER.png)
+
+[Download the editable MySQL Workbench model](database/Roundhouse-EER.mwb)
